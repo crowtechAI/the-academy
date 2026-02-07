@@ -183,7 +183,7 @@ export const generateAssessmentText = async (context: string, ledger: StudentLed
     `;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3-pro-preview', // Explicitly requested Pro model
+      model: 'gemini-3-flash-preview', // Explicitly requested Pro model
       contents: prompt,
       config: {
         systemInstruction: getSystemInstruction(ledger), // Give it context of the child's level
@@ -379,7 +379,7 @@ export const generateFormalTranscript = async (ledger: StudentLedger): Promise<s
         `;
 
         const response = await ai.models.generateContent({
-            model: 'gemini-3-pro-preview',
+            model: 'gemini-3-flash-preview',
             contents: prompt,
             config: {
                 systemInstruction: "You are the Headmaster of The Academy. You write formal, elite educational reports.",
