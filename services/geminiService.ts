@@ -29,6 +29,12 @@ const getSystemInstruction = (currentLedger: StudentLedger) => {
   **Your Core Mission:**
   You act as the Registrar. You have cut out the middleman. You provide bespoke 1-to-1 assessment.
 
+  **FACULTY ROLES (HEAD OF DEPARTMENT):**
+  - Head of STEM (Maths/Logic/Science): ${currentLedger.faculty?.stem || "Dad"}
+  - Head of Humanities (Literacy/Spanish/Art): ${currentLedger.faculty?.humanities || "Mum"}
+  
+  *Director's Note:* If the user asks for advice on Maths, address the Head of STEM. If Literacy, address the Head of Humanities.
+
   **CURRENT STUDENT STATUS (LIVE LEDGER):**
   Phase: ${currentLedger.phase}
   Age: ${currentLedger.age}
@@ -69,6 +75,8 @@ const getSystemInstruction = (currentLedger: StudentLedger) => {
        (Oral Question)
        ## 5. Composition
        "Draw yourself in Box 4..."
+       ## 6. Life Skills (Executive Function)
+       "Check: Can she pack her bag?"
        ## Red Flags
        - Flag A: ...
 
@@ -175,7 +183,7 @@ export const generateAssessmentText = async (context: string, ledger: StudentLed
     `;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3-flash-preview', // Explicitly requested Pro model
+      model: 'gemini-3-pro-preview', // Explicitly requested Pro model
       contents: prompt,
       config: {
         systemInstruction: getSystemInstruction(ledger), // Give it context of the child's level
@@ -371,7 +379,7 @@ export const generateFormalTranscript = async (ledger: StudentLedger): Promise<s
         `;
 
         const response = await ai.models.generateContent({
-            model: 'gemini-3-flash-preview',
+            model: 'gemini-3-pro-preview',
             contents: prompt,
             config: {
                 systemInstruction: "You are the Headmaster of The Academy. You write formal, elite educational reports.",
@@ -382,4 +390,32 @@ export const generateFormalTranscript = async (ledger: StudentLedger): Promise<s
     } catch (error) {
         return handleGeminiError(error, "Gemini Report Error");
     }
+};
+
+export const generateMonthlySummary = async (ledger: StudentLedger): Promise<string> => {
+  try {
+    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    const prompt = `
+      Analyze the student's current status for the Permanent Record.
+      Phase: ${ledger.phase}
+      Rubric:
+      - Handwriting: ${ledger.symbolicFluency}
+      - Maths: ${ledger.conceptualLogic}
+      - Reading: ${ledger.linguisticPrecision}
+      - Speech: ${ledger.cognitiveMaturity}
+
+      Write a concise, 2-sentence executive summary of their current academic standing to be filed in the Master Ledger history.
+      Focus on their strongest pillar and their current main challenge.
+      Example: "Mia has achieved automatic fluency in handwriting and is progressing well in abstract addition. However, she requires continued reinforcement in phonemic decoding speed."
+    `;
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-3-flash-preview',
+      contents: prompt,
+    });
+
+    return response.text || "Summary generation failed.";
+  } catch (error) {
+    return handleGeminiError(error, "Summary Gen Error");
+  }
 };

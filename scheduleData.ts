@@ -268,6 +268,7 @@ const WEEK_1_TEMPLATE: any[] = [
     fridayMeeting: {
       mathsCheck: ["Write 1-5 correctly", "Identify Zero"],
       literacyCheck: ["Recite 3 sounds of A", "Spell AT"],
+      lifeSkillsCheck: ["Pack Academy Bag (Water/Journal)", "Put on shoes independently"], // New Critical Check
       speechTopic: "Tell us two things about plants.",
       debateTopic: "Would you rather have a pet dog or a pet dragon?"
     },

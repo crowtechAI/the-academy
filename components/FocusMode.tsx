@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { LessonPlan, StudentLedger } from '../types';
-import { ArrowLeft, Check, Sparkles, AlertTriangle, Printer, Volume2, Mic, X } from 'lucide-react';
+import { ArrowLeft, Check, Sparkles, AlertTriangle, Printer, Volume2, Mic, X, User } from 'lucide-react';
 import { generateLearningResource, generateSpeech } from '../services/geminiService';
 
 interface FocusModeProps {
@@ -23,6 +23,16 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
   const progressKey = `${date}-${type}`;
   const currentProgress = ledger.progressData[progressKey] || [];
   
+  // Determine Instructor based on Subject (Dad=STEM, Mum=Humanities)
+  // Default fallback if not set in ledger is Dad for Maths, Mum for Literacy
+  const getInstructor = () => {
+      const faculty = ledger.faculty || { stem: "Dad", humanities: "Mum" };
+      if (['maths', 'science'].includes(type)) return faculty.stem;
+      if (['literacy', 'handwriting', 'spanish', 'rotation'].includes(type)) return faculty.humanities;
+      return "The Director"; // Fallback
+  };
+  const instructor = getInstructor();
+
   // Auto-advance if returning to a lesson
   useEffect(() => {
     if (currentProgress.length > 0) {
@@ -117,10 +127,21 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
     <div className="fixed inset-0 bg-white dark:bg-slate-950 z-50 flex flex-col">
       
       {/* Top Bar */}
-      <div className="px-6 py-6 flex justify-between items-center">
-        <button onClick={onExit} className="p-2 -ml-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-900 text-slate-600 dark:text-slate-400 transition-colors">
-          <ArrowLeft size={24} />
-        </button>
+      <div className="px-6 py-6 flex justify-between items-center border-b border-slate-100 dark:border-slate-900">
+        <div className="flex items-center gap-3">
+            <button onClick={onExit} className="p-2 -ml-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-900 text-slate-600 dark:text-slate-400 transition-colors">
+              <ArrowLeft size={24} />
+            </button>
+            
+            {/* INSTRUCTOR BADGE */}
+            <div className="flex items-center gap-2 bg-indigo-50 dark:bg-indigo-900/30 px-3 py-1 rounded-full border border-indigo-100 dark:border-indigo-800">
+                <User size={14} className="text-indigo-600 dark:text-indigo-400" />
+                <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300 uppercase tracking-wide">
+                    Lead: {instructor}
+                </span>
+            </div>
+        </div>
+
         <div className="flex gap-1">
           {lesson.script.map((_, idx) => (
             <div key={idx} className={`h-1.5 w-6 rounded-full transition-colors ${

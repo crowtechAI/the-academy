@@ -8,7 +8,7 @@ export enum Tab {
   RECORDS = 'RECORDS'
 }
 
-export type AttendanceStatus = 'Present' | 'Sick' | 'Holiday' | 'Emergency';
+export type AttendanceStatus = 'Present' | 'Sick' | 'Holiday' | 'Emergency' | 'Life Learning';
 
 export interface AssessmentRecord {
   id: string;
@@ -28,6 +28,11 @@ export interface StudentLedger {
   studentName: string;
   age: string;
   phase: string;
+  // Faculty Assignments (Head of Dept)
+  faculty: {
+    stem: string;       // e.g. "Dad" (Maths, Science, Logic)
+    humanities: string; // e.g. "Mum" (Literacy, Spanish, Art)
+  };
   // The 4 Pillars of The Academy Rubric (Current Status)
   symbolicFluency: 'Static' | 'Developing' | 'Automatic';
   conceptualLogic: 'Concrete' | 'Pictorial' | 'Abstract';
@@ -55,6 +60,7 @@ export interface LessonPlan {
 export interface FridayMeeting {
   mathsCheck: string[];
   literacyCheck: string[];
+  lifeSkillsCheck: string[]; // Added Executive Function tracking
   speechTopic: string;
   debateTopic: string;
 }

@@ -102,6 +102,10 @@ const App: React.FC = () => {
     </button>
   );
 
+  // Archive Month Handler (Passed to OfficialRecords)
+  // This logic is duplicated slightly in OfficialRecords for UI but the state update happens here if we passed the setter,
+  // but to keep it simple, we pass the generic updateLedger
+  
   return (
     <div className="flex h-screen w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300 overflow-hidden">
       

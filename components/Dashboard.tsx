@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { ROADMAP_DATA } from '../constants';
-import { BookOpen, GraduationCap, Calculator, Globe, ChevronDown, ChevronUp, Lock, CheckCircle2, MapPin, Calendar, ArrowRight, Tent } from 'lucide-react';
+import { BookOpen, GraduationCap, Calculator, Globe, ChevronDown, ChevronUp, Lock, CheckCircle2, MapPin, Calendar, ArrowRight, Tent, BatteryCharging } from 'lucide-react';
 import { AssessmentLedger } from './AssessmentLedger';
 import { StudentLedger, Tab } from '../types';
 
@@ -52,8 +52,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ ledger, onNavigate, onSetW
                    <span className="text-indigo-600 dark:text-indigo-400 font-bold">Week {currentWeek}</span>
                 </div>
              </div>
-             <div className="w-12 h-12 bg-indigo-50 dark:bg-indigo-900/30 rounded-full flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                <MapPin size={24} />
+             
+             {/* Sustainability Score */}
+             <div className="hidden sm:flex flex-col items-end">
+                 <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 px-3 py-1.5 rounded-full border border-emerald-100 dark:border-emerald-900">
+                     <BatteryCharging size={16} />
+                     <span className="text-xs font-bold uppercase tracking-wider">Burnout Guard Active</span>
+                 </div>
+                 <span className="text-[10px] text-slate-400 mt-1">Target: 80% Completion (Not 100%)</span>
              </div>
           </div>
 

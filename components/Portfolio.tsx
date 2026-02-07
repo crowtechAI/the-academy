@@ -250,7 +250,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
 
     // 1. Generate Teacher Script (Text) FIRST
     const scriptPrompt = `Generate the 'Director's Pocket Script' for the current week's assessment. 
-    Format it strictly for printing with: ## 1. Formation, ## 2. Quantity, ## 3. LoE Check, ## 4. Logic, ## 5. Composition, ## Red Flags.
+    Format it strictly for printing with: ## 1. Formation, ## 2. Quantity, ## 3. LoE Check, ## 4. Logic, ## 5. Composition, ## 6. Life Skills (Executive Function), ## Red Flags.
     Keep it concise.`;
     
     try {
