@@ -1,0 +1,282 @@
+
+import React, { useState, useEffect } from 'react';
+import { DailyPath } from './components/DailyPath';
+import { FocusMode } from './components/FocusMode';
+import { Dashboard } from './components/Dashboard'; // The Full Map
+import { AICoach } from './components/AICoach'; // The Assessment Engine
+import { SettingsView } from './components/Settings'; // New Settings Component
+import { Portfolio } from './components/Portfolio'; // Evidence & Grading
+import { Procurement } from './components/Procurement'; // Logistics
+import { OfficialRecords } from './components/OfficialRecords'; // NEW COMPONENT
+import { StudentLedger, DailyScheduleEntry, LessonPlan, Tab } from './types';
+import { INITIAL_LEDGER } from './constants';
+import { getScheduleForWeek } from './scheduleData';
+import { Map, Settings, Moon, Sun, Loader2, Home, GraduationCap, FolderOpen, Menu, LogOut, LayoutDashboard, Package, FileText } from 'lucide-react';
+
+const App: React.FC = () => {
+  // STATE
+  const [ledger, setLedger] = useState<StudentLedger>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('academyLedger');
+      if (saved) return { ...INITIAL_LEDGER, ...JSON.parse(saved) };
+    }
+    return INITIAL_LEDGER;
+  });
+
+  // NAVIGATION STATE
+  const [view, setView] = useState<'home' | 'map' | 'coach' | 'portfolio' | 'procurement' | 'records' | 'settings'>('home');
+  
+  // Persist Ledger
+  useEffect(() => {
+    localStorage.setItem('academyLedger', JSON.stringify(ledger));
+  }, [ledger]);
+
+  // DYNAMIC DATE INITIALIZATION
+  // Starts on today's actual date
+  const [currentDate, setCurrentDate] = useState(() => {
+     return new Date().toISOString().split('T')[0];
+  });
+  
+  const [activeLesson, setActiveLesson] = useState<{plan: LessonPlan, type: string} | null>(null);
+  const [darkMode, setDarkMode] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('theme') === 'dark' || 
+        (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    }
+    return false;
+  });
+  
+  // Initialize schedule using the dynamic current date
+  const [schedule, setSchedule] = useState<DailyScheduleEntry[]>(() => {
+      // Find the Monday of the current week to initialize the schedule properly
+      const today = new Date();
+      const day = today.getDay();
+      const diff = today.getDate() - day + (day === 0 ? -6 : 1); // adjust when day is sunday
+      const monday = new Date(today.setDate(diff));
+      return getScheduleForWeek(monday.toISOString().split('T')[0]);
+  });
+
+  // DARK MODE TOGGLE
+  useEffect(() => {
+    if (darkMode) {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+    }
+  }, [darkMode]);
+
+  // GET TODAY'S DATA
+  const todayData = schedule.find(d => d.date === currentDate) || schedule[0];
+
+  // Loading / Error Guard
+  if (!todayData) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-400">
+        <Loader2 className="animate-spin mr-2" /> Loading Schedule...
+      </div>
+    );
+  }
+
+  // HELPER: Calculate Progress
+  const completedCount = Object.keys(ledger.progressData)
+    .filter(k => k.startsWith(currentDate)).length;
+  const progress = Math.min(100, Math.round((completedCount / 4) * 100)); 
+
+  // SIDEBAR NAV ITEM
+  const NavItem = ({ id, icon: Icon, label }: { id: typeof view, icon: any, label: string }) => (
+    <button 
+        onClick={() => setView(id)}
+        className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group ${
+            view === id 
+                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200 dark:shadow-none' 
+                : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+        }`}
+    >
+        <Icon size={20} className={view === id ? 'text-white' : 'text-slate-400 group-hover:text-indigo-500'} />
+        <span className="font-bold text-sm">{label}</span>
+        {id === 'home' && view !== 'home' && (
+            <div className="ml-auto w-2 h-2 rounded-full bg-emerald-500"></div>
+        )}
+    </button>
+  );
+
+  return (
+    <div className="flex h-screen w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300 overflow-hidden">
+      
+      {/* DESKTOP SIDEBAR */}
+      <aside className="hidden md:flex flex-col w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-6 z-20">
+          <div className="mb-8 px-2">
+            <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">The Academy</div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Master Planner</h1>
+          </div>
+          
+          <nav className="flex-1 space-y-2">
+             <NavItem id="home" icon={Home} label="Today's Path" />
+             <NavItem id="map" icon={Map} label="The Roadmap" />
+             <NavItem id="coach" icon={GraduationCap} label="The Director" />
+             <NavItem id="portfolio" icon={FolderOpen} label="Evidence Locker" />
+             <NavItem id="records" icon={FileText} label="Official Records" />
+             <NavItem id="procurement" icon={Package} label="Logistics" />
+          </nav>
+
+          <div className="pt-6 border-t border-slate-100 dark:border-slate-800 space-y-2">
+             <NavItem id="settings" icon={Settings} label="System Config" />
+             <button onClick={() => setDarkMode(!darkMode)} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                {darkMode ? <Sun size={20} /> : <Moon size={20} />}
+                <span className="font-bold text-sm">{darkMode ? "Light Mode" : "Dark Mode"}</span>
+             </button>
+          </div>
+      </aside>
+
+      {/* MAIN CONTENT AREA */}
+      <main className="flex-1 flex flex-col relative overflow-hidden h-full">
+        
+        {/* HEADER */}
+        {!activeLesson && (
+            <header className="shrink-0 px-6 py-6 md:px-10 md:py-8 flex justify-between items-end bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm z-10 border-b border-slate-100 dark:border-slate-800/50 md:border-none">
+                <div>
+                    <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">
+                        {view === 'home' && "Phase 1 • Week 1"}
+                        {view === 'map' && "Academic Trajectory"}
+                        {view === 'coach' && "AI Assessment Engine"}
+                        {view === 'portfolio' && "Student Portfolio"}
+                        {view === 'records' && "Compliance & Transcripts"}
+                        {view === 'procurement' && "Supply Chain"}
+                        {view === 'settings' && "Configuration"}
+                    </div>
+                    <h1 className="text-2xl md:text-3xl font-bold tracking-tight animate-in fade-in duration-300 key={view}">
+                        {view === 'home' && new Date(currentDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+                        {view === 'map' && "The Master Roadmap"}
+                        {view === 'coach' && "The Director"}
+                        {view === 'portfolio' && "Evidence Locker"}
+                        {view === 'records' && "Official Records"}
+                        {view === 'procurement' && "Procurement & Logistics"}
+                        {view === 'settings' && "Settings"}
+                    </h1>
+                </div>
+
+                <div className="flex gap-4 items-center">
+                    {/* Progress Ring */}
+                    {view === 'home' && (
+                        <div className="flex items-center gap-3 bg-white dark:bg-slate-900 px-4 py-2 rounded-full shadow-sm border border-slate-100 dark:border-slate-800">
+                            <div className="w-8 h-8 rounded-full border-4 border-slate-100 dark:border-slate-800 relative flex items-center justify-center">
+                                <div className="absolute inset-0 rounded-full border-4 border-indigo-600 border-t-transparent transition-all duration-500" style={{ transform: `rotate(${progress * 3.6}deg)` }}></div>
+                                <span className="text-[8px] font-bold">{progress}%</span>
+                            </div>
+                            <div className="hidden md:block text-xs font-bold text-slate-500">
+                                Daily Goals
+                            </div>
+                        </div>
+                    )}
+                    
+                    {/* Mobile Dark Mode Toggle */}
+                    <button onClick={() => setDarkMode(!darkMode)} className="md:hidden p-2 rounded-full bg-white dark:bg-slate-900 shadow-sm border border-slate-100 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                         {darkMode ? <Sun size={20} /> : <Moon size={20} />}
+                    </button>
+                </div>
+            </header>
+        )}
+
+        {/* VIEW CONTAINER */}
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-6 md:p-10 no-scrollbar relative">
+            <div className="max-w-7xl mx-auto h-full">
+                {activeLesson ? (
+                <FocusMode 
+                    lesson={activeLesson.plan}
+                    type={activeLesson.type}
+                    date={currentDate}
+                    ledger={ledger}
+                    onComplete={(updatedLedger) => setLedger(updatedLedger)}
+                    onExit={() => setActiveLesson(null)}
+                />
+                ) : (
+                <div className="pb-24 md:pb-0 h-full">
+                    {view === 'home' && (
+                    <DailyPath 
+                        dayData={todayData} 
+                        ledger={ledger}
+                        onUpdateLedger={setLedger}
+                        onSelectLesson={(plan, type) => setActiveLesson({ plan, type })}
+                        onLaunchAssessment={() => setView('portfolio')}
+                    />
+                    )}
+                    {view === 'map' && (
+                        <Dashboard 
+                            ledger={ledger} 
+                            onNavigate={(tab) => { if (tab === Tab.WEEKLY) setView('home'); }}
+                            onSetWeek={(date) => { setCurrentDate(date); setView('home'); }}
+                        />
+                    )}
+                    {view === 'coach' && (
+                        <AICoach ledger={ledger} />
+                    )}
+                    {view === 'portfolio' && (
+                        <Portfolio ledger={ledger} onUpdateLedger={setLedger} />
+                    )}
+                    {view === 'records' && (
+                        <OfficialRecords ledger={ledger} />
+                    )}
+                    {view === 'procurement' && (
+                        <Procurement ledger={ledger} onUpdateLedger={setLedger} currentDate={currentDate} />
+                    )}
+                    {view === 'settings' && (
+                        <SettingsView ledger={ledger} onUpdate={(l) => setLedger(l)} />
+                    )}
+                </div>
+                )}
+            </div>
+        </div>
+      </main>
+
+      {/* MOBILE FOOTER (HIDDEN ON DESKTOP) */}
+      {!activeLesson && (
+        <footer className="md:hidden fixed bottom-0 w-full bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 p-2 pb-6 flex justify-around text-slate-400 z-40">
+           <button 
+             onClick={() => setView('home')}
+             className={`p-2 flex flex-col items-center gap-1 transition-colors rounded-xl ${view === 'home' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'hover:text-slate-600 dark:hover:text-slate-200'}`}
+           >
+             <Home size={20} />
+             <span className="text-[10px] font-bold">Today</span>
+           </button>
+
+           <button 
+             onClick={() => setView('map')}
+             className={`p-2 flex flex-col items-center gap-1 transition-colors rounded-xl ${view === 'map' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'hover:text-slate-600 dark:hover:text-slate-200'}`}
+           >
+             <Map size={20} />
+             <span className="text-[10px] font-bold">Map</span>
+           </button>
+
+           <button 
+             onClick={() => setView('coach')}
+             className={`p-2 flex flex-col items-center gap-1 transition-colors rounded-xl ${view === 'coach' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'hover:text-slate-600 dark:hover:text-slate-200'}`}
+           >
+             <GraduationCap size={20} />
+             <span className="text-[10px] font-bold">Director</span>
+           </button>
+
+           <button 
+             onClick={() => setView('records')}
+             className={`p-2 flex flex-col items-center gap-1 transition-colors rounded-xl ${view === 'records' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'hover:text-slate-600 dark:hover:text-slate-200'}`}
+           >
+             <FileText size={20} />
+             <span className="text-[10px] font-bold">Records</span>
+           </button>
+
+           <button 
+             onClick={() => setView('portfolio')}
+             className={`p-2 flex flex-col items-center gap-1 transition-colors rounded-xl ${view === 'portfolio' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'hover:text-slate-600 dark:hover:text-slate-200'}`}
+           >
+             <FolderOpen size={20} />
+             <span className="text-[10px] font-bold">Evidence</span>
+           </button>
+        </footer>
+      )}
+
+    </div>
+  );
+};
+
+export default App;
