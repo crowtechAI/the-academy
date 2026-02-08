@@ -6,8 +6,8 @@ import { StudentLedger } from "../types";
 
 // SHARED CSS FOR CONSISTENT PRINTABLES
 const SHARED_WORKSHEET_CSS = `
-  @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap');
-  body { font-family: 'Lexend', sans-serif; -webkit-print-color-adjust: exact; margin: 0; padding: 0; background-color: #f3f4f6; }
+  @import url('https://fonts.googleapis.com/css2?family=Teachers:ital,wght@0,400..800;1,400..800&display=swap');
+  body { font-family: 'Teachers', sans-serif; -webkit-print-color-adjust: exact; margin: 0; padding: 0; background-color: #f3f4f6; }
   .a4-page { 
       width: 210mm; min-height: 297mm; margin: 20px auto; background: white; 
       padding: 20mm; box-sizing: border-box; position: relative;
@@ -47,9 +47,9 @@ const SHARED_WORKSHEET_CSS = `
   /* Adjusted Tracing Text for Alignment */
   .w-text { 
       position: absolute; 
-      top: 23px; /* Precise visual alignment for Lexend at 50px */
+      top: 23px; /* Precise visual alignment for Teachers font at 50px */
       left: 10px; 
-      font-family: 'Lexend', sans-serif;
+      font-family: 'Teachers', sans-serif;
       font-size: 50px; 
       line-height: 1.1;
       letter-spacing: 25px; 
