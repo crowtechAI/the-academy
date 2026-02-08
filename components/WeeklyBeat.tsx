@@ -323,7 +323,22 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
     
     if (type === 'worksheet') {
         // Use New HTML Generator
-        const { html, error } = await generateWorksheetHTML(finalTopic, subject);
+        // activeLesson is available in scope here.
+        // We need to inject the script here if available.
+        let scriptContext = "";
+        if (activeLesson && activeLesson.plan && activeLesson.plan.script) {
+             scriptContext = `
+             FULL LESSON SCRIPT:
+             ${activeLesson.plan.script.join('\n')}
+             `;
+        }
+
+        const fullContext = `
+        TOPIC/THEME: ${finalTopic}
+        ${scriptContext}
+        `;
+
+        const { html, error } = await generateWorksheetHTML(fullContext, subject);
         if (error) setGenError(error);
         else setGeneratedHTML(html);
     } else {

@@ -1,6 +1,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { DailyScheduleEntry, LessonPlan, StudentLedger, AttendanceStatus } from '../types';
+import { INITIAL_LEDGER } from '../constants';
 import { Calculator, BookOpen, PenTool, Globe, CheckCircle2, Play, ArrowRight, Mic, Thermometer, Plane, Stethoscope, Tv, Headphones, Briefcase, Map, Sunset, BatteryCharging, User, Users, Image as ImageIcon, FlaskConical, Coffee, Timer, ChevronLeft, ChevronRight, CalendarDays, List, Layout, Sparkles } from 'lucide-react';
 import { AssessmentModal } from './AssessmentModal';
 
@@ -68,7 +69,9 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, fullSchedule, cur
           const plan = dayData[key as keyof DailyScheduleEntry] as LessonPlan | undefined;
           if (!plan) return;
 
-          const teacher = ledger.faculty?.[key as keyof typeof ledger.faculty] || "The Director";
+          // Determine Teacher: Check Ledger -> Check Initial Defaults -> Fallback to Director
+          const subjectKey = key as keyof typeof ledger.faculty;
+          const teacher = ledger.faculty?.[subjectKey] || INITIAL_LEDGER.faculty?.[subjectKey] || "The Director";
           const durationInt = parseInt(plan.duration) || 15;
 
           if (currentSession && currentSession.teacher === teacher) {

@@ -56,8 +56,17 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
     setResource(null);
     setGeneratedHTML(null);
     
+    // Inject FULL SCRIPT so extension tasks are caught
+    const scriptContext = lesson.script.join('\n');
+    const fullContext = `
+    LESSON: ${lesson.title}
+    OBJECTIVE: ${lesson.objective}
+    FULL SCRIPT:
+    ${scriptContext}
+    `;
+    
     // Use HTML Generator for Worksheets (Focus Mode defaults to text/maths based work)
-    const { html, error } = await generateWorksheetHTML(`${lesson.title}. Objective: ${lesson.objective}`, type);
+    const { html, error } = await generateWorksheetHTML(fullContext, type);
     
     if (html) {
         setGeneratedHTML(html);

@@ -39,11 +39,27 @@ const SHARED_WORKSHEET_CSS = `
   .action-text { font-size: 13px; color: #374151; font-style: italic; }
 
   /* Student Worksheet Elements */
-  .writing-row { position: relative; height: 80px; width: 100%; margin-bottom: 15px; }
-  .w-line-top { position: absolute; top: 20px; width: 100%; border-top: 2px solid #374151; }
-  .w-line-mid { position: absolute; top: 45px; width: 100%; border-top: 2px dashed #9ca3af; }
-  .w-line-base { position: absolute; top: 70px; width: 100%; border-top: 2px solid #374151; }
-  .w-text { position: absolute; top: 15px; left: 10px; font-size: 50px; line-height: 1; letter-spacing: 25px; color: #e5e7eb; z-index: 10; white-space: nowrap; overflow: hidden; width: 100%; opacity: 0.5; }
+  .writing-row { position: relative; height: 100px; width: 100%; margin-bottom: 15px; }
+  .w-line-top { position: absolute; top: 30px; width: 100%; border-top: 2px solid #374151; }
+  .w-line-mid { position: absolute; top: 55px; width: 100%; border-top: 2px dashed #9ca3af; }
+  .w-line-base { position: absolute; top: 80px; width: 100%; border-top: 2px solid #374151; }
+  
+  /* Adjusted Tracing Text for Alignment */
+  .w-text { 
+      position: absolute; 
+      top: 23px; /* Precise visual alignment for Lexend at 50px */
+      left: 10px; 
+      font-family: 'Lexend', sans-serif;
+      font-size: 50px; 
+      line-height: 1.1;
+      letter-spacing: 25px; 
+      color: #cbd5e1; /* Darker Slate-300 for better visibility */
+      z-index: 10; 
+      white-space: nowrap; 
+      overflow: hidden; 
+      width: 100%; 
+      opacity: 1; /* Removed transparency to darken */
+  }
   
   .ten-frame { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(2, 1fr); border: 3px solid #111827; width: 180px; height: 70px; margin: 10px 0; background: white; }
   .tf-cell { border: 1px solid #374151; display: flex; align-items: center; justify-content: center; }
@@ -321,16 +337,17 @@ export const generateLearningResource = async (topic: string, type: 'coloring' |
 };
 
 // HTML Worksheet Generator using SHARED CSS
-export const generateWorksheetHTML = async (topic: string, subject: string): Promise<{ html: string | null; error?: string }> => {
+export const generateWorksheetHTML = async (context: string, subject: string): Promise<{ html: string | null; error?: string }> => {
     try {
         const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
         
         const prompt = `
         You are an expert Montessori Curriculum Designer.
-        Create a **Printable A4 Worksheet** in raw HTML/CSS for a 5-year-old student.
+        Create a **Printable A4 Student Worksheet** in raw HTML/CSS.
         
-        **Lesson Topic:** ${topic}
         **Subject:** ${subject}
+        **Context / Lesson Script:**
+        ${context}
 
         **Design System (CSS):**
         <style>
@@ -341,9 +358,17 @@ export const generateWorksheetHTML = async (topic: string, subject: string): Pro
         1. **HTML Only**: Do not use Markdown. Start with <!DOCTYPE html>.
         2. **Wrapper**: Wrap all content in <div class="a4-page">.
         3. **Header**: Name and Date fields at top.
-        4. **Sections**: Create 3-4 tasks tailored to: "${topic}".
-           - If Math: Use Ten-Frames (fill .tf-cell with <div class="dot"></div>) and Answer Boxes.
-           - If Literacy/Writing: Use the .writing-row structure STRICTLY.
+        4. **Strict Task Mapping**: 
+           - Read the provided "Lesson Script" carefully.
+           - Create a specific workspace section for **every** step that implies student action (writing, drawing, matching).
+           - **EXTENSION MANDATORY**: If the script contains an "EXTENSION" or "MASTERY" step, you MUST create a distinct final section labeled "⭐ MASTERY CHALLENGE" for it.
+           - Do NOT simply copy the text instructions. Transform "Write the number 5" into a visual writing row. Transform "Color the A" into an outline of A.
+           
+        **Visual Elements (Use these classes):**
+        - Writing Lines: <div class="writing-row"><div class="w-line-top"></div><div class="w-line-mid"></div><div class="w-line-base"></div></div>
+        - Ten Frames: <div class="ten-frame"><div class="tf-cell"></div>...</div>
+        - Drawing Box: <div class="draw-box">...</div>
+        - Section Title: <div class="section-title">Task 1</div>
         `;
 
         const response = await ai.models.generateContent({
