@@ -2,6 +2,7 @@
 import React, { useState, useRef, useMemo } from 'react';
 import { StudentLedger, AssessmentRecord, DailyScheduleEntry, LessonPlan } from '../types';
 import { generateAssessmentHTML, evaluateEvidence } from '../services/geminiService';
+import { uploadFile } from '../services/blobService';
 import { getScheduleForWeek } from '../scheduleData';
 import { X, Sparkles, Upload, Camera, Send, Loader2, CheckCircle2, FileText, Printer, AlertTriangle, ChevronRight, GraduationCap, Scale, Brain, Video, PenTool, AlertCircle } from 'lucide-react';
 
@@ -50,6 +51,9 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
   const [scriptHTML, setScriptHTML] = useState<string | null>(null);
   const [sheetHTML, setSheetHTML] = useState<string | null>(null);
   
+  // Upload State
+  const [isUploading, setIsUploading] = useState(false);
+
   // Evidence State
   const [parentNote, setParentNote] = useState("");
   
@@ -119,18 +123,22 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
   };
 
   // 2. UPLOAD EVIDENCE
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
+      setIsUploading(true);
+      const url = await uploadFile(file);
+      
+      if (url) {
         onUpdateLedger({
             ...ledger,
-            gallery: [reader.result as string, ...ledger.gallery],
+            gallery: [url, ...ledger.gallery],
             portfolioEntries: ledger.portfolioEntries + 1
         });
-      };
-      reader.readAsDataURL(file);
+      } else {
+        alert("Evidence Upload Failed. Please try again.");
+      }
+      setIsUploading(false);
     }
   };
 
@@ -315,9 +323,11 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
                         <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
                         <button 
                             onClick={() => fileInputRef.current?.click()}
-                            className="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 px-4 py-2 rounded-lg font-bold flex items-center gap-2 border border-indigo-100 dark:border-indigo-800 hover:bg-indigo-100 transition-colors"
+                            disabled={isUploading}
+                            className="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 px-4 py-2 rounded-lg font-bold flex items-center gap-2 border border-indigo-100 dark:border-indigo-800 hover:bg-indigo-100 transition-colors disabled:opacity-50"
                         >
-                            <Camera size={18} /> Upload Photo
+                            {isUploading ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />}
+                            {isUploading ? "Uploading..." : "Upload Photo"}
                         </button>
                     </div>
 

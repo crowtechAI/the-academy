@@ -1,7 +1,7 @@
 
 import React, { useRef } from 'react';
 import { StudentLedger } from '../types';
-import { User, GraduationCap, Save, Download, Upload, FileJson, Users, Calculator, BookOpen, PenTool, Globe, Image as ImageIcon, FlaskConical, Laptop2, ArrowRight } from 'lucide-react';
+import { User, GraduationCap, Save, Download, Upload, Users, Calculator, BookOpen, PenTool, Globe, Image as ImageIcon, FlaskConical } from 'lucide-react';
 
 interface SettingsProps {
   ledger: StudentLedger;
@@ -10,8 +10,7 @@ interface SettingsProps {
 
 export const SettingsView: React.FC<SettingsProps> = ({ ledger, onUpdate }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
-  // Default values if migrating from old data
+
   const headStem = ledger.heads?.stem || "Dad";
   const headHumanities = ledger.heads?.humanities || "Mum";
 
@@ -42,111 +41,97 @@ export const SettingsView: React.FC<SettingsProps> = ({ ledger, onUpdate }) => {
     });
   };
 
+  // Manual Export
   const handleExport = () => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(ledger, null, 2));
-    const downloadAnchorNode = document.createElement('a');
-    downloadAnchorNode.setAttribute("href", dataStr);
-    downloadAnchorNode.setAttribute("download", `Academy_Sync_${ledger.studentName}_${new Date().toISOString().split('T')[0]}.json`);
-    document.body.appendChild(downloadAnchorNode);
-    downloadAnchorNode.click();
-    downloadAnchorNode.remove();
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(ledger));
+      const downloadAnchorNode = document.createElement('a');
+      downloadAnchorNode.setAttribute("href", dataStr);
+      downloadAnchorNode.setAttribute("download", `academy_ledger_${new Date().toISOString().split('T')[0]}.json`);
+      document.body.appendChild(downloadAnchorNode);
+      downloadAnchorNode.click();
+      downloadAnchorNode.remove();
   };
 
-  const handleImportClick = () => {
-    fileInputRef.current?.click();
-  };
-
+  // Manual Import
   const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      
       const reader = new FileReader();
       reader.onload = (e) => {
-        try {
-          const imported = JSON.parse(e.target?.result as string);
-          // Basic validation to ensure it's a valid ledger
-          if (imported.studentName && imported.phase) {
-             
-             // TIMESTAMP CHECK (Sync Safety)
-             const currentMod = ledger.lastModified || 0;
-             const importedMod = imported.lastModified || 0;
-             
-             if (importedMod < currentMod) {
-                 if (!window.confirm("Warning: You are attempting to import an older version of the data over a newer version. This will result in data loss. Continue?")) {
-                     return;
-                 }
-             }
-
-             onUpdate({ ...ledger, ...imported });
-             alert("Sync Complete: Master Ledger updated successfully.");
-          } else {
-             alert("Invalid ledger file. Please select a valid Academy_Sync.json file.");
+          try {
+              const content = e.target?.result as string;
+              const importedData = JSON.parse(content);
+              
+              if (importedData.studentName && importedData.phase) {
+                  if(window.confirm("This will overwrite your current data. Are you sure?")) {
+                      onUpdate({ ...importedData, lastModified: Date.now() });
+                      alert("Data imported successfully!");
+                  }
+              } else {
+                  alert("Invalid file format.");
+              }
+          } catch (error) {
+              alert("Error importing file.");
           }
-        } catch (err) {
-          alert("Error parsing file. Please check the format.");
-        }
       };
       reader.readAsText(file);
-    }
-    // Reset
-    if (event.target) event.target.value = '';
+      if (event.target) event.target.value = '';
   };
 
   return (
     <div className="space-y-6 pb-20 pt-4">
         
-        {/* SYNC HUB (Crucial for Multi-Device) */}
-        <div className="bg-indigo-900 text-white p-6 rounded-2xl shadow-lg border border-indigo-800 relative overflow-hidden">
-             <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-600 rounded-full blur-[80px] opacity-30"></div>
+        {/* DATA MANAGEMENT (Manual) */}
+        <div className="bg-slate-900 text-white p-6 rounded-2xl shadow-lg border border-slate-800 relative overflow-hidden">
+             <div className="absolute top-0 right-0 w-64 h-64 bg-slate-700 rounded-full blur-[80px] opacity-20"></div>
              
-             <h2 className="text-xl font-bold mb-2 flex items-center gap-2 relative z-10">
-                <Laptop2 size={24} className="text-amber-400" /> Device Synchronization
-             </h2>
-             <p className="text-indigo-200 text-sm mb-6 max-w-lg relative z-10">
-                The Academy data lives on this specific device. To sync progress between Mum and Dad, follow this protocol at the end of a shift.
-             </p>
+             <div className="flex items-start justify-between relative z-10">
+                <div>
+                    <h2 className="text-xl font-bold mb-2 flex items-center gap-2">
+                        <Save size={24} className="text-emerald-400" /> Data Management
+                    </h2>
+                    <p className="text-slate-400 text-sm mb-6 max-w-lg">
+                        Your data is stored locally on this device. Create a backup file to move progress between devices or keep it safe.
+                    </p>
+                </div>
+             </div>
 
              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 relative z-10">
                 <button 
                    onClick={handleExport}
-                   className="flex items-center justify-between p-4 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl transition-colors group text-left"
+                   className="flex items-center justify-between p-4 bg-white text-slate-900 rounded-xl hover:bg-slate-100 transition-colors shadow-lg group active:scale-95"
                 >
                     <div>
-                        <div className="font-bold text-white mb-1 flex items-center gap-2">
-                            <Download size={18} /> Export for Partner
+                        <div className="font-bold text-sm mb-1 flex items-center gap-2">
+                            <Download size={18} /> Download Backup
                         </div>
-                        <div className="text-[10px] text-indigo-200">Save file to send via WhatsApp/Email</div>
+                        <div className="text-[10px] text-slate-500">Save JSON file</div>
                     </div>
-                    <ArrowRight size={18} className="text-white/50 group-hover:text-white transition-colors" />
                 </button>
 
-                <button 
-                   onClick={handleImportClick}
-                   className="flex items-center justify-between p-4 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl transition-colors group text-left"
-                >
-                    <div>
-                        <div className="font-bold text-white mb-1 flex items-center gap-2">
-                            <Upload size={18} /> Import from Partner
+                <div className="relative">
+                    <input 
+                        type="file" 
+                        accept=".json"
+                        ref={fileInputRef}
+                        onChange={handleImport}
+                        className="hidden"
+                    />
+                    <button 
+                        onClick={() => fileInputRef.current?.click()}
+                        className="w-full flex items-center justify-between p-4 bg-slate-800 text-white border border-slate-700 rounded-xl hover:bg-slate-700 transition-colors shadow-md group active:scale-95"
+                    >
+                        <div>
+                            <div className="font-bold text-sm mb-1 flex items-center gap-2">
+                                <Upload size={18} /> Load Backup
+                            </div>
+                            <div className="text-[10px] text-slate-400">Restore from JSON</div>
                         </div>
-                        <div className="text-[10px] text-indigo-200">Load file received from partner</div>
-                    </div>
-                    <ArrowRight size={18} className="text-white/50 group-hover:text-white transition-colors" />
-                </button>
-             </div>
-             
-             <div className="mt-4 pt-4 border-t border-indigo-800 text-[10px] text-indigo-400 flex justify-between items-center relative z-10">
-                 <span>Last Modified: {new Date(ledger.lastModified || Date.now()).toLocaleString()}</span>
-                 <span className="bg-indigo-950 px-2 py-1 rounded text-indigo-300">Version Control Active</span>
+                    </button>
+                </div>
              </div>
         </div>
-
-        {/* Hidden Input for Import */}
-        <input 
-            type="file" 
-            ref={fileInputRef} 
-            className="hidden" 
-            accept=".json" 
-            onChange={handleImport}
-        />
 
         {/* Profile Section */}
         <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
@@ -358,7 +343,7 @@ export const SettingsView: React.FC<SettingsProps> = ({ ledger, onUpdate }) => {
                     <Save size={14} /> Auto-Save Enabled
             </div>
             <p className="text-[10px] text-slate-400">
-                Your progress is automatically saved to your device. Use the "Device Synchronization" tools above to move data between laptops.
+                Your progress is saved locally. Create a backup to avoid data loss.
             </p>
         </div>
 

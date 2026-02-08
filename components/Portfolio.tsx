@@ -3,6 +3,7 @@ import React, { useRef, useState, useMemo } from 'react';
 import { Camera, Send, Award, PenTool, Brain, Ear, Mic, Upload, Plus, CheckCircle, CheckCircle2, Loader2, Info, ChevronRight, AlertCircle, Video, FileText, ScrollText, Printer, Sparkles, GraduationCap, AlertTriangle, MessageSquare } from 'lucide-react';
 import { StudentLedger, AssessmentRecord } from '../types';
 import { generateAssessmentHTML, evaluateEvidence } from '../services/geminiService';
+import { uploadFile } from '../services/blobService';
 
 interface PortfolioProps {
   ledger: StudentLedger;
@@ -107,6 +108,9 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
   const [feedback, setFeedback] = useState<string | null>(null);
   const [showPhilosophy, setShowPhilosophy] = useState(false);
   
+  // Upload State
+  const [isUploading, setIsUploading] = useState(false);
+
   // New: Parent Note State
   const [parentNote, setParentNote] = useState("");
 
@@ -132,19 +136,22 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
     });
   };
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64String = reader.result as string;
+      setIsUploading(true);
+      const url = await uploadFile(file);
+      
+      if (url) {
         onUpdateLedger({
             ...ledger,
-            gallery: [base64String, ...ledger.gallery],
+            gallery: [url, ...ledger.gallery],
             portfolioEntries: ledger.portfolioEntries + 1
         });
-      };
-      reader.readAsDataURL(file);
+      } else {
+        alert("Upload failed. Please check your connection.");
+      }
+      setIsUploading(false);
     }
     // Reset input so same file can be selected again
     if (event.target) {
@@ -617,10 +624,15 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
             <div className="grid grid-cols-2 gap-4 w-full md:w-auto md:min-w-[300px]">
                 <button 
                     onClick={triggerUpload}
-                    className="bg-white/10 hover:bg-white/20 border border-white/10 rounded-xl p-6 flex flex-col items-center justify-center transition-colors group h-32"
+                    disabled={isUploading}
+                    className="bg-white/10 hover:bg-white/20 border border-white/10 rounded-xl p-6 flex flex-col items-center justify-center transition-colors group h-32 disabled:opacity-50"
                 >
-                    <Camera size={32} className="mb-2 text-indigo-300 group-hover:text-white transition-colors" />
-                    <span className="text-sm font-bold">Upload Evidence</span>
+                    {isUploading ? (
+                        <Loader2 size={32} className="mb-2 animate-spin text-indigo-300" />
+                    ) : (
+                        <Camera size={32} className="mb-2 text-indigo-300 group-hover:text-white transition-colors" />
+                    )}
+                    <span className="text-sm font-bold">{isUploading ? "Uploading..." : "Upload Evidence"}</span>
                 </button>
                 <button 
                     onClick={handleSubmitAssessment}
@@ -640,10 +652,11 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
           <button 
              onClick={triggerUpload}
+             disabled={isUploading}
              className="aspect-square bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700 border-dashed transition-colors"
           >
-            <Plus size={32} className="mb-2" />
-            <span className="text-xs font-medium">Add Evidence</span>
+            {isUploading ? <Loader2 className="animate-spin mb-2" /> : <Plus size={32} className="mb-2" />}
+            <span className="text-xs font-medium">{isUploading ? "Saving..." : "Add Evidence"}</span>
           </button>
 
           {ledger.gallery && ledger.gallery.length > 0 ? (

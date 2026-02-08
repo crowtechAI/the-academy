@@ -1,4 +1,3 @@
-
 import { DailyScheduleEntry } from './types';
 
 // --- STANDARD BOOK-BASED CURRICULUM (STARTS WEEK 3) ---
@@ -7,17 +6,18 @@ const BOOK_BASED_TEMPLATE: any[] = [
     dayOffset: 0,
     maths: {
       title: "Match Quantities 1–5", duration: "20 min",
-      objective: "Match dot quantities 1–5 to numerals; begin fixing 5 reversal.",
+      objective: "Match dot quantities 1–5 to numerals; master Open 4 and Number 5.",
       script: [
         "1. Open Dimensions 1A Textbook to pages 9–10. Sit next to her, not opposite.",
         "2. Point to the pond picture. Ask: 'Can you count the ducks for me?' Watch her finger. Does she touch each duck as she says the number?",
         "3. Lay out the Plastic Number Cards (1-5) on the table.",
         "4. Ask: 'Find the number 3 card. Place it on the group of 3 flowers.' Repeat for 4 and 5.",
-        "5. FOCUS: The Number 5. It is the hardest to write. Model it on paper: 'Start at top. Go down the short neck, around the fat tummy, lift pencil, give him a hat.'",
-        "6. Have her write '5' three times. If she reverses it, gently guide her hand to do it correctly.",
-        "7. EXTENSION (If quick): 'The Clap Game'. You clap a number (e.g., 3 times). She must count the claps in her head and hold up the correct number card instantly."
+        "5. FOCUS: Number 4. It must be the 'Open 4'. Teach the chant: 'Down and over, lift off, down some more.' It is two separate strokes. Do not make the triangle shape.",
+        "6. FOCUS: Number 5. Model it: 'Short neck, fat tummy, lift off, put on the hat.'",
+        "7. Have her write '4' and '5' three times. If she reverses 5 or closes 4, gently guide her hand to do it correctly.",
+        "8. EXTENSION (If quick): 'The Clap Game'. You clap a number (e.g., 3 times). She must count the claps in her head and hold up the correct number card instantly."
       ],
-      parentTip: "WHY WE DO THIS: Young children often view numbers as just 'words' like a nursery rhyme. We need to ground them in reality. By matching the dots to the number, we prove that '5' isn't just a sound, it is a specific amount. If she reverses the 5, do not say 'No'. Just gently guide her hand to do it correctly 3 times to build muscle memory."
+      parentTip: "WHY WE DO THIS: We teach the 'Open 4' (looks like an L with a line) because the 'Closed 4' (triangle top) often ends up looking like a 9 when written quickly by a child. Number 5 is the most commonly reversed number; the 'Hat' must always go on last."
     },
     literacy: {
       title: "Phonogram A", duration: "20 min",
@@ -250,7 +250,7 @@ const BOOK_BASED_TEMPLATE: any[] = [
     fridayMeeting: {
       mathsCheck: ["Write 1-5 correctly", "Identify Zero"],
       literacyCheck: ["Recite 3 sounds of A", "Spell AT"],
-      lifeSkillsCheck: ["Pack Academy Bag (Water/Journal)", "Put on shoes independently"], // New Critical Check
+      lifeSkillsCheck: ["Pack Academy Bag (Water/Journal)", "Put on shoes independently"], // Added Executive Function tracking
       speechTopic: "Tell us two things about plants.",
       debateTopic: "Would you rather have a pet dog or a pet dragon?"
     }

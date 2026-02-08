@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { getScheduleForWeek } from '../scheduleData';
 import { DailyScheduleEntry, LessonPlan, Tab, StudentLedger } from '../types';
@@ -448,7 +447,7 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
           <div className="flex justify-between items-start mb-3">
             <div className="flex items-center gap-3">
                 <div className={`p-2 rounded-xl ${isComplete ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-300' : theme.bg + ' ' + theme.text}`}>
-                  {isComplete ? <CheckCircle size={20} /> : React.cloneElement(theme.icon as React.ReactElement, { size: 20 })}
+                  {isComplete ? <CheckCircle size={20} /> : React.cloneElement(theme.icon as React.ReactElement<any>, { size: 20 })}
                 </div>
                 <span className={`text-xs font-bold uppercase tracking-widest ${isComplete ? 'text-emerald-600 dark:text-emerald-400' : theme.text}`}>
                     {subjectLabel}

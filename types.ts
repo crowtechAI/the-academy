@@ -9,7 +9,7 @@ export enum Tab {
   STUDIO = 'STUDIO'
 }
 
-export type AttendanceStatus = 'Present' | 'Sick' | 'Holiday' | 'Emergency' | 'Life Learning';
+export type AttendanceStatus = 'Present' | 'Late' | 'Absent' | 'Sick' | 'Holiday' | 'Emergency' | 'Life Learning';
 
 export interface AssessmentRecord {
   id: string;

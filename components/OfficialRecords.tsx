@@ -53,15 +53,16 @@ export const OfficialRecords: React.FC<OfficialRecordsProps> = ({ ledger }) => {
   // Calculate Attendance Stats
   const attendanceEntries = Object.entries(ledger.attendance || {});
   const totalDays = attendanceEntries.length;
+  // Generic Absent covers anything not Present, Late, or Life Learning
   const sickDays = attendanceEntries.filter(([_, s]) => s === 'Sick').length;
-  const authorizedAbsence = attendanceEntries.filter(([_, s]) => s === 'Holiday' || s === 'Emergency').length;
+  const authorizedAbsence = attendanceEntries.filter(([_, s]) => s === 'Holiday' || s === 'Emergency' || s === 'Absent').length;
   
-  // UPDATE: Life Learning counts as Present
-  const presentDays = attendanceEntries.filter(([_, s]) => s === 'Present' || s === 'Life Learning').length;
+  // UPDATE: Life Learning and Late count as Present
+  const presentDays = attendanceEntries.filter(([_, s]) => s === 'Present' || s === 'Life Learning' || s === 'Late').length;
   
-  // Get list of non-present days for the log (excluding Life Learning which is now Present-equivalent for stats)
+  // Get list of non-present days for the log
   const exceptions = attendanceEntries
-    .filter(([_, s]) => s === 'Sick' || s === 'Holiday' || s === 'Emergency')
+    .filter(([_, s]) => s === 'Sick' || s === 'Holiday' || s === 'Emergency' || s === 'Absent')
     .sort((a, b) => new Date(b[0]).getTime() - new Date(a[0]).getTime());
   
   // If no data, assume 100% for start
