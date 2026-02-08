@@ -118,6 +118,7 @@ export interface ProcurementItem {
   name: string;
   category: 'Maths' | 'Literacy' | 'Science' | 'Essentials' | 'Digital';
   notes?: string;
+  usage?: string; // Pedagogical reason for purchase
 }
 
 export interface ProcurementWave {

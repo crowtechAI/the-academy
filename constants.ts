@@ -88,7 +88,7 @@ export const ROADMAP_DATA: RoadmapPhase[] = [
       ],
       rotation: [
         "Spanish: Greetings, Numbers 1–10",
-        "Science: Usborne pp. 4–11 (Plants and Seeds)"
+        "Science: Usborne pages 4–11 (Plants and Seeds)"
       ]
     }
   },
@@ -114,7 +114,7 @@ export const ROADMAP_DATA: RoadmapPhase[] = [
       ],
       rotation: [
         "Spanish: Family, Colors, Pets",
-        "Science: Usborne pp. 12–25 (Mammals, Reptiles)"
+        "Science: Usborne pages 12–25 (Mammals, Reptiles)"
       ]
     }
   },
@@ -140,7 +140,7 @@ export const ROADMAP_DATA: RoadmapPhase[] = [
       ],
       rotation: [
         "Spanish: Clothes, House, Days",
-        "Science: Usborne pp. 26–39 (Weather, Gravity)"
+        "Science: Usborne pages 26–39 (Weather, Gravity)"
       ]
     }
   },
@@ -166,7 +166,7 @@ export const ROADMAP_DATA: RoadmapPhase[] = [
       ],
       rotation: [
         "Spanish: Food, Emotions, Action Verbs",
-        "Science: Usborne pp. 40–60 (Space, Body)"
+        "Science: Usborne pages 40–60 (Space, Body)"
       ]
     }
   }
@@ -187,17 +187,92 @@ export const PROCUREMENT_DATA: ProcurementWave[] = [
     timing: "Day 1 / Now",
     description: "The core essentials to start Phase 1. Everything fits in one backpack.",
     items: [
-      { id: "dim_1a_wb", name: "Dimensions Math Workbook 1A", category: "Maths" },
-      { id: "dim_1a_tb_dig", name: "Dimensions Math Textbook 1A (Digital)", category: "Digital" },
-      { id: "skoldo_elem", name: "Skoldo Spanish Elementary", category: "Literacy" },
-      { id: "schofield_1", name: "Schofield & Sims Handwriting 1", category: "Literacy" },
-      { id: "usborne_sci", name: "Usborne First Encyc. of Science", category: "Science" },
-      { id: "dotted_journal", name: "Dotted Journal (120gsm)", category: "Essentials", notes: "The Portfolio" },
-      { id: "stabilo_pencils", name: "STABILO EASYgraph Pencils", category: "Essentials" },
-      { id: "ten_frames", name: "Magnetic Ten-frames", category: "Maths" },
-      { id: "counters", name: "Two-color counters", category: "Maths" },
-      { id: "sand_tray", name: "Art Sand + Tray", category: "Essentials", notes: "For tactile literacy" },
-      { id: "sotw_audio", name: "Story of the World Vol 1 (Audio)", category: "Digital" }
+      { 
+          id: "dim_1a_wb", 
+          name: "Dimensions Math Workbook 1A", 
+          category: "Maths",
+          usage: "Daily written practice for Months 1-3."
+      },
+      { 
+          id: "dim_1a_tb_dig", 
+          name: "Dimensions Math Textbook 1A (Digital)", 
+          category: "Digital",
+          usage: "Teacher's reference for colorful conceptual explanations."
+      },
+      { 
+          id: "skoldo_elem", 
+          name: "Skoldo Spanish Elementary", 
+          category: "Literacy",
+          usage: "The 'pink book' for basic oral Spanish and songs."
+      },
+      { 
+          id: "schofield_1", 
+          name: "Schofield & Sims Handwriting 1", 
+          category: "Literacy",
+          usage: "Strict letter formation practice (Phase 1 focus)."
+      },
+      { 
+          id: "usborne_sci", 
+          name: "Usborne First Encyc. of Science", 
+          category: "Science",
+          usage: "The primary source for biological and physical science concepts."
+      },
+      { 
+          id: "dotted_journal", 
+          name: "Dotted Journal (120gsm)", 
+          category: "Essentials", 
+          notes: "The Portfolio",
+          usage: "The 'Permanent Record'. All history, art, and evidence goes here."
+      },
+      { 
+          id: "stabilo_pencils", 
+          name: "STABILO EASYgraph Pencils", 
+          category: "Essentials",
+          usage: "Ergonomic triangular grip to force the correct tripod hold."
+      },
+      { 
+          id: "ten_frames", 
+          name: "Magnetic Ten-frames", 
+          category: "Maths",
+          usage: "Critical for 'subitizing' (seeing 7 as 5+2 instantly)."
+      },
+      { 
+          id: "counters", 
+          name: "Two-color counters", 
+          category: "Maths",
+          usage: "Used with Ten-frames for all addition/subtraction."
+      },
+      { 
+          id: "sand_tray", 
+          name: "Art Sand + Tray", 
+          category: "Essentials", 
+          notes: "For tactile literacy",
+          usage: "Muscle memory training for letter shapes before holding a pencil."
+      },
+      { 
+          id: "sotw_audio", 
+          name: "Story of the World Vol 1 (Audio)", 
+          category: "Digital",
+          usage: "Passive history learning during car rides or quiet time."
+      },
+      { 
+          id: "a4_paper", 
+          name: "A4 White Paper", 
+          category: "Essentials",
+          usage: "For 'rough work', calculations, and drawing before journaling."
+      },
+      { 
+          id: "lined_paper", 
+          name: "Lined Handwriting Paper", 
+          category: "Literacy",
+          usage: "For dictation and perfecting letter formation lines."
+      },
+      { 
+          id: "whiteboard", 
+          name: "A4 Whiteboard & Markers", 
+          category: "Essentials",
+          usage: "For mistake-free practice. Reduces anxiety compared to permanent paper."
+      }
     ]
   },
   {
@@ -206,12 +281,45 @@ export const PROCUREMENT_DATA: ProcurementWave[] = [
     timing: "Month 4 (Start of Phase 2)",
     description: "Order 4 weeks before finishing Workbook 1A.",
     items: [
-      { id: "dim_1b_wb", name: "Dimensions Math Workbook 1B", category: "Maths" },
-      { id: "dim_1b_tb_dig", name: "Dimensions Math Textbook 1B (Digital)", category: "Digital" },
-      { id: "journal_2", name: "Second Dotted Journal", category: "Essentials", notes: "Archive Vol 1" },
-      { id: "bob_set2", name: "Bob Books - Set 2", category: "Literacy", notes: "Advancing Beginners" },
-      { id: "glue_eraser", name: "Glue Sticks & Erasers", category: "Essentials" },
-      { id: "atom_sub", name: "Atom Learning Subscription", category: "Digital", notes: "Start Key Stage 1 Data" }
+      { 
+          id: "dim_1b_wb", 
+          name: "Dimensions Math Workbook 1B", 
+          category: "Maths",
+          usage: "Daily practice for Months 4-6 (Numbers to 40)."
+      },
+      { 
+          id: "dim_1b_tb_dig", 
+          name: "Dimensions Math Textbook 1B (Digital)", 
+          category: "Digital",
+          usage: "Reference for Phase 2 concepts."
+      },
+      { 
+          id: "journal_2", 
+          name: "Second Dotted Journal", 
+          category: "Essentials", 
+          notes: "Archive Vol 1",
+          usage: "Fresh portfolio. Vol 1 should be stored safely."
+      },
+      { 
+          id: "bob_set2", 
+          name: "Bob Books - Set 2", 
+          category: "Literacy", 
+          notes: "Advancing Beginners",
+          usage: "First independent reading books."
+      },
+      { 
+          id: "glue_eraser", 
+          name: "Glue Sticks & Erasers", 
+          category: "Essentials",
+          usage: "Refilling consumables."
+      },
+      { 
+          id: "atom_sub", 
+          name: "Atom Learning Subscription", 
+          category: "Digital", 
+          notes: "Start Key Stage 1 Data",
+          usage: "Standardized testing practice to benchmark against UK peers."
+      }
     ]
   },
   {
@@ -220,10 +328,31 @@ export const PROCUREMENT_DATA: ProcurementWave[] = [
     timing: "Month 8 (Start of Phase 3)",
     description: "Transition to Year 2 standards.",
     items: [
-      { id: "skoldo_1", name: "Skoldo Spanish Book 1", category: "Literacy" },
-      { id: "schofield_2", name: "Schofield & Sims Handwriting 2", category: "Literacy", notes: "Joining letters" },
-      { id: "grammar_1", name: "First Language Lessons Level 1", category: "Literacy" },
-      { id: "dim_2a_wb", name: "Dimensions Math Workbook 2A", category: "Maths" }
+      { 
+          id: "skoldo_1", 
+          name: "Skoldo Spanish Book 1", 
+          category: "Literacy",
+          usage: "The 'red book'. Moves from songs to written Spanish."
+      },
+      { 
+          id: "schofield_2", 
+          name: "Schofield & Sims Handwriting 2", 
+          category: "Literacy", 
+          notes: "Joining letters",
+          usage: "Transitioning from print to cursive joins."
+      },
+      { 
+          id: "grammar_1", 
+          name: "First Language Lessons Level 1", 
+          category: "Literacy",
+          usage: "Oral grammar rules (nouns, verbs) via poem memorization."
+      },
+      { 
+          id: "dim_2a_wb", 
+          name: "Dimensions Math Workbook 2A", 
+          category: "Maths",
+          usage: "Advanced Grade 1 / Early Grade 2 math."
+      }
     ]
   },
   {
@@ -232,9 +361,25 @@ export const PROCUREMENT_DATA: ProcurementWave[] = [
     timing: "Month 12 (On Arrival)",
     description: "Final prep and local resources.",
     items: [
-      { id: "dim_2b_wb", name: "Dimensions Math Workbook 2B", category: "Maths" },
-      { id: "arabic_beg", name: "Local Arabic Beginner Books", category: "Literacy", notes: "Buy locally" },
-      { id: "interview_fit", name: "Interview Outfit", category: "Essentials" }
+      { 
+          id: "dim_2b_wb", 
+          name: "Dimensions Math Workbook 2B", 
+          category: "Maths",
+          usage: "Final workbook before Year 2 assessment."
+      },
+      { 
+          id: "arabic_beg", 
+          name: "Local Arabic Beginner Books", 
+          category: "Literacy", 
+          notes: "Buy locally",
+          usage: "Mandatory requirement for UAE schools."
+      },
+      { 
+          id: "interview_fit", 
+          name: "Interview Outfit", 
+          category: "Essentials",
+          usage: "Formal attire for assessment days."
+      }
     ]
   }
 ];

@@ -2,12 +2,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { getScheduleForWeek } from '../scheduleData';
 import { DailyScheduleEntry, LessonPlan, Tab, StudentLedger } from '../types';
-import { generateLearningResource, generateSpeech, sendMessageToGemini } from '../services/geminiService';
+import { generateLearningResource, generateWorksheetHTML, generateSpeech, sendMessageToGemini } from '../services/geminiService';
 import { TeacherTrainingModal } from './TeacherTrainingModal';
 import { 
   Calendar, ChevronLeft, ChevronRight, BookOpen, Calculator, Globe, 
   PenTool, CheckCircle, Clock, Mic, MessageSquare, X, Printer, 
-  Sparkles, PlayCircle, CheckSquare, Square, ArrowRight, Volume2, Loader2, Download, AlertTriangle, RefreshCw, Tent, Flame, GraduationCap, UserCog, Lightbulb
+  Sparkles, PlayCircle, CheckSquare, Square, ArrowRight, Volume2, Loader2, Download, AlertTriangle, RefreshCw, Tent, Flame, GraduationCap, UserCog, Lightbulb, FileText, Image as ImageIcon
 } from 'lucide-react';
 
 interface WeeklyBeatProps {
@@ -35,7 +35,8 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
   
   // Generator State within Lesson
   const [generating, setGenerating] = useState(false);
-  const [generatedResource, setGeneratedResource] = useState<string | null>(null);
+  const [generatedResource, setGeneratedResource] = useState<string | null>(null); // Image URL
+  const [generatedHTML, setGeneratedHTML] = useState<string | null>(null); // HTML String
   const [genError, setGenError] = useState<string | null>(null);
   
   // Parent Help AI State
@@ -106,6 +107,7 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
   const openLesson = (plan: LessonPlan, type: string) => {
     setActiveLesson({ plan, type });
     setGeneratedResource(null);
+    setGeneratedHTML(null);
     setGenError(null);
     setAiTip(null);
   };
@@ -303,17 +305,24 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
   const handleQuickGenerate = async (topic: string, type: 'worksheet' | 'coloring') => {
     setGenerating(true);
     setGeneratedResource(null);
+    setGeneratedHTML(null);
     setGenError(null);
     
     // Inject curriculum context based on lesson type
     const subject = activeLesson?.type || 'enrichment';
-    const { imageUrl, error } = await generateLearningResource(topic, type, subject);
     
-    if (error) {
-        setGenError(error);
+    if (type === 'worksheet') {
+        // Use New HTML Generator
+        const { html, error } = await generateWorksheetHTML(topic, subject);
+        if (error) setGenError(error);
+        else setGeneratedHTML(html);
     } else {
-        setGeneratedResource(imageUrl);
+        // Use Image Generator (for Coloring Pages)
+        const { imageUrl, error } = await generateLearningResource(topic, type, subject);
+        if (error) setGenError(error);
+        else setGeneratedResource(imageUrl);
     }
+    
     setGenerating(false);
   };
 
@@ -551,14 +560,14 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
                 </p>
               </div>
 
-               {/* Magic Tools (Nano Banana Integration) - In-Line Prep Station */}
+               {/* Magic Tools (Prep Station) */}
                <div className="bg-amber-50 dark:bg-amber-950/20 rounded-2xl p-6 border border-amber-100 dark:border-amber-900/50">
                    <div className="flex justify-between items-start mb-4">
                        <h3 className="text-sm font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wide flex items-center gap-2">
                           <Sparkles size={16} className="text-amber-500" /> Prep Station
                        </h3>
                        <div className="bg-amber-100 dark:bg-amber-900/40 text-[10px] font-bold text-amber-800 dark:text-amber-300 px-2 py-1 rounded border border-amber-200 dark:border-amber-800">
-                          Gemini 2.5 Flash Image
+                          AI Generator
                        </div>
                    </div>
                    
@@ -575,15 +584,16 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
                       </div>
                    )}
                    
-                   {!generatedResource ? (
+                   {!generatedResource && !generatedHTML ? (
                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <button 
                           onClick={() => handleQuickGenerate(`${activeLesson.plan.title}. Objective: ${activeLesson.plan.objective}`, 'worksheet')}
                           disabled={generating}
                           className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-800 hover:border-amber-400 hover:shadow-md text-amber-800 dark:text-amber-200 transition-all font-semibold disabled:opacity-50 h-24"
                         >
-                          {generating ? <Sparkles className="animate-spin text-amber-500" /> : <Printer size={24} className="text-amber-500" />}
-                          <span className="text-sm">Create Worksheet</span>
+                          {generating ? <Sparkles className="animate-spin text-amber-500" /> : <FileText size={24} className="text-amber-500" />}
+                          <span className="text-sm">Create Worksheet (HTML)</span>
+                          <span className="text-[10px] opacity-70">Best for Writing & Math</span>
                         </button>
                         
                         <button 
@@ -591,27 +601,42 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
                           disabled={generating}
                           className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-800 hover:border-amber-400 hover:shadow-md text-amber-800 dark:text-amber-200 transition-all font-semibold disabled:opacity-50 h-24"
                         >
-                          {generating ? <Sparkles className="animate-spin text-amber-500" /> : <PenTool size={24} className="text-amber-500" />}
+                          {generating ? <Sparkles className="animate-spin text-amber-500" /> : <ImageIcon size={24} className="text-amber-500" />}
                           <span className="text-sm">Create Coloring Page</span>
+                          <span className="text-[10px] opacity-70">Best for Art & Science</span>
                         </button>
                      </div>
                    ) : (
                      <div className="space-y-4 animate-in fade-in zoom-in duration-300">
-                        {/* Verification Warning */}
-                        <div className="flex items-center gap-2 bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-300 p-3 rounded-lg text-xs font-bold border border-rose-100 dark:border-rose-800">
-                             <AlertTriangle size={16} />
-                             <span>PARENT AUDIT: Check image for accuracy before showing student.</span>
-                        </div>
+                        {/* Generated Content Display */}
+                        {generatedResource && (
+                            <div className="bg-white p-2 rounded-xl border border-amber-200 shadow-sm printable-content max-w-sm mx-auto">
+                                <img src={generatedResource} alt="Generated Resource" className="w-full h-auto rounded-lg" />
+                            </div>
+                        )}
+                        
+                        {generatedHTML && (
+                             <div className="bg-white rounded-xl border border-amber-200 shadow-sm overflow-hidden h-[400px] w-full">
+                                <iframe 
+                                    srcDoc={generatedHTML} 
+                                    title="Worksheet Preview" 
+                                    className="w-full h-full border-none"
+                                />
+                             </div>
+                        )}
 
-                        <div className="bg-white p-2 rounded-xl border border-amber-200 shadow-sm printable-content max-w-sm mx-auto">
-                            <img src={generatedResource} alt="Generated Resource" className="w-full h-auto rounded-lg" />
-                        </div>
                         <div className="flex gap-3 justify-center">
                             <button 
                               onClick={() => {
                                 const win = window.open('', '_blank');
                                 if (win) {
-                                  win.document.write(`<html><head><title>Print</title></head><body style="margin:0; display:flex; justify-content:center; align-items:center; height:100vh;"><img src="${generatedResource}" style="max-width:100%; max-height:100%;" onload="window.print();window.close()" /></body></html>`);
+                                  if (generatedResource) {
+                                      win.document.write(`<html><head><title>Print</title></head><body style="margin:0; display:flex; justify-content:center; align-items:center; height:100vh;"><img src="${generatedResource}" style="max-width:100%; max-height:100%;" onload="window.print();window.close()" /></body></html>`);
+                                  } else if (generatedHTML) {
+                                      win.document.write(generatedHTML);
+                                      // Add a small script to trigger print automatically
+                                      win.document.write(`<script>window.onload = function() { setTimeout(function(){ window.print(); window.close(); }, 500); }</script>`);
+                                  }
                                   win.document.close();
                                 }
                               }}
@@ -620,7 +645,7 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
                               <Printer size={18} /> Print Now
                             </button>
                             <button 
-                              onClick={() => setGeneratedResource(null)}
+                              onClick={() => { setGeneratedResource(null); setGeneratedHTML(null); }}
                               className="px-4 py-2 bg-white text-slate-600 border border-slate-200 rounded-lg font-bold hover:bg-slate-50 flex items-center gap-2"
                             >
                               <RefreshCw size={14} /> Discard & Regenerate

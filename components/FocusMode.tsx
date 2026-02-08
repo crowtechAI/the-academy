@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { LessonPlan, StudentLedger } from '../types';
 import { ArrowLeft, Check, Sparkles, AlertTriangle, Printer, Volume2, Mic, X, User } from 'lucide-react';
-import { generateLearningResource, generateSpeech } from '../services/geminiService';
+import { generateLearningResource, generateWorksheetHTML, generateSpeech } from '../services/geminiService';
 
 interface FocusModeProps {
   lesson: LessonPlan;
@@ -16,6 +16,7 @@ interface FocusModeProps {
 export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger, onComplete, onExit }) => {
   const [step, setStep] = useState(0);
   const [resource, setResource] = useState<string | null>(null);
+  const [generatedHTML, setGeneratedHTML] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState<string | null>(null);
 
@@ -43,10 +44,18 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
   // AI HANDLER: Resource Generation
   const handleGenerate = async () => {
     setLoading(true);
-    // Simple logic: If maths, dot cards. If literacy, letter tracing.
-    const promptType = type === 'maths' ? 'worksheet' : 'worksheet'; 
-    const { imageUrl } = await generateLearningResource(`${lesson.title}. Objective: ${lesson.objective}`, promptType, type);
-    setResource(imageUrl || null);
+    setResource(null);
+    setGeneratedHTML(null);
+    
+    // Use HTML Generator for Worksheets (Focus Mode defaults to text/maths based work)
+    const { html, error } = await generateWorksheetHTML(`${lesson.title}. Objective: ${lesson.objective}`, type);
+    
+    if (html) {
+        setGeneratedHTML(html);
+    } else {
+        console.error(error);
+        alert("Could not generate worksheet. Please try again.");
+    }
     setLoading(false);
   };
 
@@ -156,7 +165,7 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
         
         {/* Dynamic Resource Area (If applicable) */}
         {/* Only show "Generate" button if it's the beginning AND it's a worksheet-heavy subject */}
-        {step === 0 && (type === 'maths' || type === 'literacy' || type === 'handwriting') && !resource && (
+        {step === 0 && (type === 'maths' || type === 'literacy' || type === 'handwriting') && !resource && !generatedHTML && (
            <div className="mb-8 p-6 bg-amber-50 dark:bg-amber-900/20 rounded-2xl border border-amber-100 dark:border-amber-800 flex items-center justify-between">
               <div>
                  <h4 className="font-bold text-amber-900 dark:text-amber-100">Needs Materials?</h4>
@@ -165,19 +174,52 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
               <button 
                 onClick={handleGenerate}
                 disabled={loading}
-                className="bg-amber-500 text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 shadow-sm hover:bg-amber-600 transition-colors"
+                className="bg-amber-500 text-white px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 shadow-sm hover:bg-amber-600 transition-colors disabled:opacity-50"
               >
                 {loading ? <Sparkles className="animate-spin" size={16} /> : <Printer size={16} />}
-                Generate
+                Generate Worksheet
               </button>
            </div>
         )}
 
         {/* The Generated Resource Display */}
-        {resource && (
-            <div className="mb-6 relative group">
-                <button onClick={() => setResource(null)} className="absolute top-2 right-2 bg-slate-900/50 text-white p-1 rounded-full"><X size={16} /></button>
-                <img src={resource} alt="Generated" className="w-full rounded-xl border border-slate-200 shadow-lg" />
+        {(resource || generatedHTML) && (
+            <div className="mb-6 relative group border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white shadow-sm">
+                <div className="absolute top-2 right-2 flex gap-2 z-10">
+                     <button 
+                        onClick={() => {
+                            const win = window.open('', '_blank');
+                            if (win) {
+                                if (resource) {
+                                   win.document.write(`<html><head><title>Print</title></head><body style="margin:0; display:flex; justify-content:center; align-items:center; height:100vh;"><img src="${resource}" style="max-width:100%; max-height:100%;" onload="window.print();window.close()" /></body></html>`);
+                                } else if (generatedHTML) {
+                                   win.document.write(generatedHTML);
+                                   win.document.write(`<script>window.onload = function() { setTimeout(function(){ window.print(); window.close(); }, 500); }</script>`);
+                                }
+                                win.document.close();
+                            }
+                        }}
+                        className="bg-indigo-600 text-white p-2 rounded-full hover:bg-indigo-700 shadow-sm"
+                        title="Print"
+                     >
+                        <Printer size={16} />
+                     </button>
+                     <button 
+                        onClick={() => { setResource(null); setGeneratedHTML(null); }} 
+                        className="bg-slate-900/50 text-white p-2 rounded-full hover:bg-slate-900"
+                    >
+                        <X size={16} />
+                    </button>
+                </div>
+                
+                {resource && <img src={resource} alt="Generated" className="w-full" />}
+                {generatedHTML && (
+                     <iframe 
+                        srcDoc={generatedHTML} 
+                        title="Worksheet" 
+                        className="w-full h-[500px] border-none bg-white"
+                     />
+                )}
             </div>
         )}
 

@@ -1,6 +1,5 @@
-
 import React, { useRef, useState, useMemo } from 'react';
-import { Camera, Send, Award, PenTool, Brain, Ear, Mic, Upload, Plus, CheckCircle, Loader2, Info, ChevronRight, AlertCircle, Video, FileText, ScrollText, Printer, Sparkles, GraduationCap, AlertTriangle, MessageSquare } from 'lucide-react';
+import { Camera, Send, Award, PenTool, Brain, Ear, Mic, Upload, Plus, CheckCircle, CheckCircle2, Loader2, Info, ChevronRight, AlertCircle, Video, FileText, ScrollText, Printer, Sparkles, GraduationCap, AlertTriangle, MessageSquare } from 'lucide-react';
 import { StudentLedger, AssessmentRecord } from '../types';
 import { sendMessageToGemini, generateAssessmentText, evaluateEvidence } from '../services/geminiService';
 
@@ -510,7 +509,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
                         {assessLoading ? (
                             <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-3">
                                 <Loader2 size={24} className="animate-spin text-indigo-300" />
-                                <span className="text-xs">Drafting Sheet (Gemini 3 Pro)...</span>
+                                <span className="text-xs">Drafting Sheet (Gemini 3 Flash)...</span>
                             </div>
                         ) : assessError ? (
                             <div className="flex flex-col items-center justify-center h-full text-rose-400 gap-2">
@@ -567,7 +566,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
         <div className="grid md:grid-cols-2 gap-6">
             <div className="bg-slate-50 dark:bg-slate-950/50 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
                 <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold uppercase text-xs mb-3">
-                    <CheckCircle size={16} /> High Value Evidence
+                    <CheckCircle2 size={16} /> High Value Evidence
                 </div>
                 <ul className="space-y-3 text-sm text-slate-600 dark:text-slate-300">
                     <li className="flex gap-2">
@@ -672,7 +671,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
                 
                 {feedback && (
                     <div className="bg-emerald-500/20 border border-emerald-500/30 p-4 rounded-xl flex items-start gap-3 animate-in fade-in slide-in-from-bottom-2">
-                        <CheckCircle size={20} className="text-emerald-400 mt-0.5" />
+                        <CheckCircle2 size={20} className="text-emerald-400 mt-0.5" />
                         <div>
                             <div className="text-xs font-bold text-emerald-200 uppercase">Assessment Complete</div>
                             <p className="text-lg font-medium text-white leading-snug">{feedback}</p>

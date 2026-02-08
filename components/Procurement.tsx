@@ -1,9 +1,9 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { PROCUREMENT_DATA } from '../constants';
 import { StudentLedger, ProcurementWave, ProcurementItem } from '../types';
 import { getScheduleForWeek } from '../scheduleData';
-import { Package, CheckCircle2, Circle, ShoppingBag, Calendar, ArrowRight, Truck, Info, AlertCircle } from 'lucide-react';
+import { Package, CheckCircle2, Circle, ShoppingBag, Calendar, ArrowRight, Truck, Info, AlertCircle, Lightbulb } from 'lucide-react';
 
 interface ProcurementProps {
   ledger: StudentLedger;
@@ -15,6 +15,43 @@ export const Procurement: React.FC<ProcurementProps> = ({ ledger, onUpdateLedger
   const [activeWaveId, setActiveWaveId] = useState<number>(1);
   const [view, setView] = useState<'weekly' | 'master'>('weekly');
 
+  // Helper: Flatten Master List for Lookups
+  const allMasterItems = useMemo(() => {
+      return PROCUREMENT_DATA.flatMap(wave => wave.items);
+  }, []);
+
+  // Helper: Find usage metadata for a dynamic string item
+  // Optimized to catch common variations and map them to master items
+  const findItemMetadata = useCallback((name: string) => {
+      const search = name.toLowerCase();
+      
+      return allMasterItems.find(i => {
+          const masterName = i.name.toLowerCase();
+          
+          // 1. Keyword Aliases (High Priority)
+          if (search.includes("journal") && i.id === "dotted_journal") return true;
+          if (search.includes("moleskine") && i.id === "dotted_journal") return true;
+          if (search.includes("ten-frame") && i.id === "ten_frames") return true;
+          if (search.includes("counters") && i.id === "counters") return true;
+          if (search.includes("pasta") && i.id === "counters") return true;
+          if (search.includes("pencil") && i.id === "stabilo_pencils") return true;
+          if (search.includes("whiteboard") && i.id === "whiteboard") return true;
+          if (search.includes("sand") && i.id === "sand_tray") return true;
+          if (search.includes("lined") && i.id === "lined_paper") return true;
+          if ((search.includes("white paper") || search === "paper") && i.id === "a4_paper") return true;
+          
+          // 2. Dimensions Math Mapping
+          // If script says "Dimensions 1A", map to Workbook 1A
+          if (search.includes("dimensions") && i.id === "dim_1a_wb") return true;
+
+          // 3. Direct Fuzzy Match
+          if (masterName.includes(search)) return true;
+          if (search.includes(masterName)) return true;
+
+          return false;
+      });
+  }, [allMasterItems]);
+
   // 1. Calculate Next Week's Requirements
   const nextWeekRequirements = useMemo(() => {
     const current = new Date(currentDate);
@@ -25,11 +62,14 @@ export const Procurement: React.FC<ProcurementProps> = ({ ledger, onUpdateLedger
     
     const schedule = getScheduleForWeek(nextWeekStr);
     
-    const requirements: string[] = [];
+    const rawRequirements: string[] = [];
     
     // Always needed basics
-    requirements.push("Sharp Pencils & Eraser");
-    requirements.push("Dotted Journal (The Portfolio)");
+    rawRequirements.push("Sharp Pencils");
+    rawRequirements.push("Dotted Journal");
+    rawRequirements.push("A4 White Paper");
+    rawRequirements.push("Lined Paper");
+    rawRequirements.push("Whiteboard");
 
     schedule.forEach(day => {
       if (day.isRestDay) return;
@@ -48,45 +88,50 @@ export const Procurement: React.FC<ProcurementProps> = ({ ledger, onUpdateLedger
                      // Normalize string to improve deduplication
                      let clean = i;
                      
-                     // 1. Remove Page Numbers (e.g. p.11, pp. 9-10)
-                     clean = clean.replace(/pp?\.?\s*\d+[–-]?\d*/gi, '');
+                     // 1. Remove Page Numbers (e.g. p.11, pp. 9-10, pages 9-10) to keep list clean
+                     // Matches: p. 1, pp. 1-2, page 1, pages 1-2
+                     clean = clean.replace(/\b(pp?\.?|pages?|pgs?)\s*\d+([–-]\d+)?/gi, '');
                      
-                     // 2. Remove Number Ranges to consolidate (e.g. 1-5, 1–10)
+                     // 2. Remove Number Ranges if standalone to consolidate (e.g. 1-5, 1–10)
                      // Keep single numbers if they are part of the name (Book 1), but remove ranges
                      clean = clean.replace(/\s\d+[–-]\d+/g, '');
 
                      // 3. Remove "Textbook" to consolidate with Workbook or generic ref
-                     clean = clean.replace(/Textbook/gi, '');
+                     clean = clean.replace(/(Textbook|Workbook)/gi, '');
                      
                      // 4. Clean whitespace and trailing punctuation
                      clean = clean.replace(/[.;]$/, '').trim();
 
                      if (clean.length > 2) {
-                        requirements.push(clean);
+                        rawRequirements.push(clean);
                      }
                  });
              }
           }
           
           // Keyword detection for standard items if not explicitly listed
-          // Note: We check if the *normalized* version is already in requirements to avoid dupes
           if (subject === 'maths') {
-              if (plan.title.includes("Bond") && !requirements.some(r => r.includes("Pasta"))) requirements.push("Pasta/Counters");
-              if (plan.title.includes("Ten-Frame") && !requirements.some(r => r.includes("Ten-frame"))) requirements.push("Ten-frame card");
+              if (plan.title.includes("Bond") && !rawRequirements.some(r => r.includes("Pasta"))) rawRequirements.push("Pasta/Counters");
+              if (plan.title.includes("Ten-Frame") && !rawRequirements.some(r => r.includes("Ten-frame"))) rawRequirements.push("Ten-frame card");
           }
           if (subject === 'literacy') {
-              if (plan.title.includes("Sand") && !requirements.some(r => r.includes("Sand"))) requirements.push("Sand Tray");
-              if (plan.title.includes("Dictation") && !requirements.some(r => r.includes("Lined Paper"))) requirements.push("Lined Paper");
+              if (plan.title.includes("Sand") && !rawRequirements.some(r => r.includes("Sand"))) rawRequirements.push("Sand Tray");
+              if (plan.title.includes("Dictation") && !rawRequirements.some(r => r.includes("Lined Paper"))) rawRequirements.push("Lined Paper");
           }
         }
       });
     });
 
+    // STRICT FILTER: Only include items that map to a Master List item
+    const validItems = Array.from(new Set(rawRequirements))
+        .filter(item => findItemMetadata(item) !== undefined)
+        .sort();
+
     return {
         startDate: nextWeekStr,
-        items: Array.from(new Set(requirements)).sort() // De-dupe and sort
+        items: validItems
     };
-  }, [currentDate]);
+  }, [currentDate, findItemMetadata]);
 
   // Handle Inventory Toggle
   const toggleItem = (itemId: string) => {
@@ -147,14 +192,29 @@ export const Procurement: React.FC<ProcurementProps> = ({ ledger, onUpdateLedger
                        <CheckCircle2 size={16} /> Mission Critical Items
                    </h3>
                    <ul className="space-y-3">
-                       {nextWeekRequirements.items.map((item, idx) => (
-                           <li key={idx} className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800">
-                               <div className="mt-0.5 min-w-[20px]">
-                                   <div className="w-5 h-5 rounded border-2 border-slate-300 dark:border-slate-600"></div>
-                               </div>
-                               <span className="text-slate-700 dark:text-slate-300 font-medium text-sm leading-snug">{item}</span>
-                           </li>
-                       ))}
+                       {nextWeekRequirements.items.map((item, idx) => {
+                           // Try to find the detailed metadata for this string
+                           const meta = findItemMetadata(item);
+                           // Extra safeguard: if meta is missing, don't render (though we filtered above)
+                           if (!meta) return null;
+                           
+                           return (
+                               <li key={idx} className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-100 dark:border-slate-800">
+                                   <div className="mt-0.5 min-w-[20px]">
+                                       <div className="w-5 h-5 rounded border-2 border-slate-300 dark:border-slate-600"></div>
+                                   </div>
+                                   <div className="flex-1">
+                                       <span className="text-slate-700 dark:text-slate-300 font-medium text-sm leading-snug block">{item}</span>
+                                       {meta?.usage && (
+                                           <div className="mt-1.5 flex items-start gap-1.5 text-[10px] text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 p-1.5 rounded border border-slate-100 dark:border-slate-800/50 w-fit">
+                                              <Lightbulb size={10} className="shrink-0 text-amber-500 mt-0.5" />
+                                              <span className="leading-snug"><strong>Why?</strong> {meta.usage}</span>
+                                           </div>
+                                       )}
+                                   </div>
+                               </li>
+                           );
+                       })}
                    </ul>
                    {nextWeekRequirements.items.length === 0 && (
                        <div className="text-center py-8 text-slate-400">
@@ -246,7 +306,7 @@ export const Procurement: React.FC<ProcurementProps> = ({ ledger, onUpdateLedger
                                                        <div className={`text-sm font-bold ${isChecked ? 'text-emerald-900 dark:text-emerald-100 line-through opacity-70' : 'text-slate-900 dark:text-white'}`}>
                                                            {item.name}
                                                        </div>
-                                                       <div className="flex items-center gap-2 mt-1">
+                                                       <div className="flex flex-wrap items-center gap-2 mt-1">
                                                            <span className="text-[10px] uppercase font-bold text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
                                                                {item.category}
                                                            </span>
@@ -256,6 +316,13 @@ export const Procurement: React.FC<ProcurementProps> = ({ ledger, onUpdateLedger
                                                                </span>
                                                            )}
                                                        </div>
+                                                       {/* Usage Section in Master View */}
+                                                       {item.usage && (
+                                                          <div className="mt-2 flex items-start gap-1.5 text-xs text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/50 p-2 rounded-lg border border-slate-100 dark:border-slate-800">
+                                                              <Lightbulb size={12} className="shrink-0 text-amber-500 mt-0.5" />
+                                                              <span className="leading-snug">{item.usage}</span>
+                                                          </div>
+                                                       )}
                                                    </div>
                                                </div>
                                            );

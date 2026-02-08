@@ -25,6 +25,7 @@ const App: React.FC = () => {
 
   // NAVIGATION STATE
   const [view, setView] = useState<'home' | 'map' | 'coach' | 'portfolio' | 'procurement' | 'records' | 'settings'>('home');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
   // Persist Ledger
   useEffect(() => {
@@ -102,10 +103,6 @@ const App: React.FC = () => {
     </button>
   );
 
-  // Archive Month Handler (Passed to OfficialRecords)
-  // This logic is duplicated slightly in OfficialRecords for UI but the state update happens here if we passed the setter,
-  // but to keep it simple, we pass the generic updateLedger
-  
   return (
     <div className="flex h-screen w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300 overflow-hidden">
       
@@ -234,11 +231,49 @@ const App: React.FC = () => {
         </div>
       </main>
 
+      {/* MOBILE MENU OVERLAY (Slide Up) */}
+      {mobileMenuOpen && !activeLesson && (
+        <div 
+            className="md:hidden fixed inset-0 z-30 bg-slate-900/60 backdrop-blur-sm"
+            onClick={() => setMobileMenuOpen(false)}
+        >
+            <div 
+                className="absolute bottom-24 right-4 left-4 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-2 flex flex-col gap-1 animate-in slide-in-from-bottom-10 duration-200"
+                onClick={(e) => e.stopPropagation()}
+            >
+                <div className="px-4 py-2 text-xs font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-800 mb-1">
+                    Management
+                </div>
+                <button 
+                    onClick={() => { setView('records'); setMobileMenuOpen(false); }}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${view === 'records' ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                >
+                    <FileText size={20} />
+                    <span className="font-bold text-sm">Official Records</span>
+                </button>
+                <button 
+                    onClick={() => { setView('procurement'); setMobileMenuOpen(false); }}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${view === 'procurement' ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                >
+                    <Package size={20} />
+                    <span className="font-bold text-sm">Logistics & Supply</span>
+                </button>
+                <button 
+                    onClick={() => { setView('settings'); setMobileMenuOpen(false); }}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${view === 'settings' ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                >
+                    <Settings size={20} />
+                    <span className="font-bold text-sm">System Config</span>
+                </button>
+            </div>
+        </div>
+      )}
+
       {/* MOBILE FOOTER (HIDDEN ON DESKTOP) */}
       {!activeLesson && (
         <footer className="md:hidden fixed bottom-0 w-full bg-white/90 dark:bg-slate-950/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 p-2 pb-6 flex justify-around text-slate-400 z-40">
            <button 
-             onClick={() => setView('home')}
+             onClick={() => { setView('home'); setMobileMenuOpen(false); }}
              className={`p-2 flex flex-col items-center gap-1 transition-colors rounded-xl ${view === 'home' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'hover:text-slate-600 dark:hover:text-slate-200'}`}
            >
              <Home size={20} />
@@ -246,7 +281,7 @@ const App: React.FC = () => {
            </button>
 
            <button 
-             onClick={() => setView('map')}
+             onClick={() => { setView('map'); setMobileMenuOpen(false); }}
              className={`p-2 flex flex-col items-center gap-1 transition-colors rounded-xl ${view === 'map' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'hover:text-slate-600 dark:hover:text-slate-200'}`}
            >
              <Map size={20} />
@@ -254,7 +289,7 @@ const App: React.FC = () => {
            </button>
 
            <button 
-             onClick={() => setView('coach')}
+             onClick={() => { setView('coach'); setMobileMenuOpen(false); }}
              className={`p-2 flex flex-col items-center gap-1 transition-colors rounded-xl ${view === 'coach' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'hover:text-slate-600 dark:hover:text-slate-200'}`}
            >
              <GraduationCap size={20} />
@@ -262,19 +297,19 @@ const App: React.FC = () => {
            </button>
 
            <button 
-             onClick={() => setView('records')}
-             className={`p-2 flex flex-col items-center gap-1 transition-colors rounded-xl ${view === 'records' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'hover:text-slate-600 dark:hover:text-slate-200'}`}
-           >
-             <FileText size={20} />
-             <span className="text-[10px] font-bold">Records</span>
-           </button>
-
-           <button 
-             onClick={() => setView('portfolio')}
+             onClick={() => { setView('portfolio'); setMobileMenuOpen(false); }}
              className={`p-2 flex flex-col items-center gap-1 transition-colors rounded-xl ${view === 'portfolio' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'hover:text-slate-600 dark:hover:text-slate-200'}`}
            >
              <FolderOpen size={20} />
              <span className="text-[10px] font-bold">Evidence</span>
+           </button>
+
+           <button 
+             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+             className={`p-2 flex flex-col items-center gap-1 transition-colors rounded-xl ${mobileMenuOpen || ['records', 'procurement', 'settings'].includes(view) ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'hover:text-slate-600 dark:hover:text-slate-200'}`}
+           >
+             <Menu size={20} />
+             <span className="text-[10px] font-bold">Menu</span>
            </button>
         </footer>
       )}

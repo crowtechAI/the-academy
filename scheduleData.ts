@@ -14,7 +14,7 @@ const WEEK_1_TEMPLATE: any[] = [
         "Have Mia match the plastic Number Cards to the Dot Cards.",
         "Focus on Number 5. It is the hardest to write. Model it: 'Start at the top. Go down the neck, around the fat tummy, then lift your pencil and give him a hat.'",
         "Watch her hand: Does she go up from the bottom? Stop her. 'Neck first, then tummy.'",
-        "Resources: Dimensions Math 1A Textbook pp. 9–10, Dot Cards 1–5, Number Cards 1–5"
+        "Resources: Dimensions Math 1A Textbook pages 9–10, Dot Cards 1–5, Number Cards 1–5"
       ],
       parentTip: "WHY WE DO THIS: Young children often view numbers as just 'words' like a nursery rhyme. We need to ground them in reality. By matching the dots to the number, we prove that '5' isn't just a sound, it is a specific amount. If she reverses the 5, do not say 'No'. Just gently guide her hand to do it correctly 3 times to build muscle memory."
     },
@@ -71,11 +71,11 @@ const WEEK_1_TEMPLATE: any[] = [
       title: "Counting Groups", duration: "20 min",
       objective: "Count objects; strengthen 5 formation.",
       script: [
-        "Dimensions 1A Textbook p.11: Look at the picture. Ask: 'How many ducks? How many flowers?'",
+        "Dimensions 1A Textbook page 11: Look at the picture. Ask: 'How many ducks? How many flowers?'",
         "Watch her counting finger. Does she count one object twice? If so, teach her to 'Touch and Say'.",
         "Subitizing Practice: Show 3 dots on a card. Hide it. Ask 'How many?' (Train the brain to see the group, not count 1-2-3).",
         "Workbook Exercise: Complete the matching activity.",
-        "Resources: Dimensions Math 1A p.11, Dot Cards"
+        "Resources: Dimensions Math 1A page 11, Dot Cards"
       ],
       parentTip: "THE WHY: We want to move from 'Counting 1-by-1' (which is slow) to 'Subitizing' (instantly seeing a group of 3 or 4). This is the foundation of mental math. If she counts 1-2-3, that's fine for now, but gently encourage her to 'take a picture with her eyes'."
     },
@@ -104,7 +104,7 @@ const WEEK_1_TEMPLATE: any[] = [
       title: "Science: Plants", duration: "15 min",
       objective: "What is a plant? Hypothesis model.",
       script: [
-        "Read Usborne p.4: 'What is a plant?'",
+        "Read Usborne page 4: 'What is a plant?'",
         "Go outside and find a real leaf.",
         "Observation: 'Look at the lines on the leaf. Those are like veins in your arm.'",
         "Hypothesis: 'I wonder... if we put this leaf in a dark box, what will happen?' (Don't answer yet, just ask)."
@@ -127,12 +127,12 @@ const WEEK_1_TEMPLATE: any[] = [
       title: "Ten-Frames", duration: "20 min",
       objective: "Use ten-frames to visualise 5.",
       script: [
-        "Dimensions 1A Textbook p.12.",
+        "Dimensions 1A Textbook page 12.",
         "Introduce the 'Ten-Frame' (the 2x5 grid). This is our magic tool.",
         "Place 5 counters in the top row. 'Look, the top row is full. That means 5.'",
         "Clear the board. Ask her to 'Show me 3'.",
         "Ask: 'How many empty spaces are there?' (This prepares her for addition later).",
-        "Resources: Dimensions p.12, Ten-frame card, Counters"
+        "Resources: Dimensions page 12, Ten-frame card, Counters"
       ],
       parentTip: "VISUAL MATHS: The Ten-Frame is essential. It helps children 'see' numbers in relation to 10. If we fill the top row, she instantly knows it's 5 without counting. This visual anchor prevents finger-counting in Year 2."
     },
@@ -186,14 +186,14 @@ const WEEK_1_TEMPLATE: any[] = [
       title: "Concept of Zero", duration: "20 min",
       objective: "Introduce number 0 concretely.",
       script: [
-        "Dimensions 1A Textbook p.13.",
+        "Dimensions 1A Textbook page 13.",
         "Place 3 sweets on a plate. Ask 'How many?'",
         "Eat one. 'Now how many?' (2).",
         "Eat another. 'Now?' (1).",
         "Eat the last one. 'Now?' (None).",
         "Explain: 'In math, we have a number for none. It is called Zero (0).'",
         "Practice writing 0: 'Start at 2 o'clock, roll all the way around.'",
-        "Resources: Dimensions p.13, 3 sweets"
+        "Resources: Dimensions page 13, 3 sweets"
       ],
       parentTip: "Zero is a difficult abstract concept. It represents the 'absence' of quantity. Using food is highly effective because the disappearance is real and memorable."
     },

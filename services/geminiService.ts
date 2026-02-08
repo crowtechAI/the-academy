@@ -183,7 +183,7 @@ export const generateAssessmentText = async (context: string, ledger: StudentLed
     `;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3-flash-preview', // Explicitly requested Pro model
+      model: 'gemini-3-flash-preview', // Using Flash for speed
       contents: prompt,
       config: {
         systemInstruction: getSystemInstruction(ledger), // Give it context of the child's level
@@ -234,102 +234,178 @@ export const generateLearningResource = async (topic: string, type: 'coloring' |
     const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
     
     // Curriculum Engineering Logic
-    let curriculumContext = "Clean, Montessori-style, distraction-free.";
     let prompt = "";
     
-    if (type === 'assessment') {
-        // Specific Logic for the "One-Page Action Sheet"
-        // 'topic' contains the generated script.
-        prompt = `Create a clean, minimalist 1-page assessment sheet for a 5-year-old. 
-        Divided strictly into 4 Quadrants (Boxes) with thick black borders.
-        
-        Read the following Assessment Script to determine the specific content for each box:
-        """
-        ${topic}
-        """
-        
-        BOX 1 (Top Left): An empty square box (for the child to write the target number).
-        BOX 2 (Top Right): A box containing exactly the quantity of simple objects (dots/circles) mentioned in Section 2 of the script.
-        BOX 3 (Bottom Left): The specific letters mentioned in Section 3 of the script. 
-        CRITICAL TYPOGRAPHY: Use 'Ball-and-Stick' handwriting style (Zaner-Bloser). The lowercase 'a' MUST be single-story (ɑ), a circle with a vertical stick on the right. IT MUST NOT be double-story.
-        Include standard primary handwriting lines (solid top, dashed middle, solid bottom) in this box.
-        
-        BOX 4 (Bottom Right): A large empty space (for the drawing task).
-
-        STYLE: High contrast, Black and White lines only. No background noise. Professional education style.`;
-    } else {
-        // Standard Resource Logic
-        if (subject === 'maths') {
-        curriculumContext = `
-            STYLE: Singapore Math (Dimensions Math) Approach.
-            RULES:
-            1. Use Ten-Frames (2x5 grids) for numbers 1-10.
-            2. Use Number Bond diagrams (part-part-whole circles).
-            3. Objects must be arranged in orderly rows (linear), not scattered, to aid counting.
-            4. Font: Clean sans-serif numbers.
-            5. No cartoon clutter. Focus on the mathematical concept.
-        `;
-        } else if (subject === 'literacy' || subject === 'handwriting') {
-        curriculumContext = `
-            STYLE: Traditional Manuscript / Zaner-Bloser Handwriting.
-            CRITICAL VISUAL RULES:
-            1. FONT: Use a 'Ball-and-Stick' style font.
-            2. LETTER 'a': The lowercase 'a' MUST be the single-story shape (ɑ), formed by a perfect circle and a vertical line. IT MUST NOT BE the double-story 'a'.
-            3. GUIDELINES: Include standard primary handwriting lines behind letters (Solid Top, Dashed Middle, Solid Baseline).
-            4. Phonics images must be simple and clear.
-            5. Clean white background. High contrast.
-        `;
-        }
-
-        if (type === 'coloring') {
+    // IMAGE GEN LOGIC (Coloring Pages only)
+    if (type === 'coloring') {
         prompt = `Create a learning resource for a 5-year-old. Type: Coloring Page. Subject: ${topic}. 
-        Start with a clean white background. Thick black lines.
-        CURRICULUM REQUIREMENTS: ${curriculumContext}`;
-        } else {
-        prompt = `Create a learning resource for a 5-year-old. Type: Educational Worksheet. Subject: ${topic}.
-        Start with a clean white background. Black ink. Simple layout.
-        CURRICULUM REQUIREMENTS: ${curriculumContext}`;
+        Start with a clean white background. Thick black lines. High contrast.
+        Requirements: Simple, distraction-free, thick outlines suitable for crayons.`;
+
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash-image',
+            contents: {
+                parts: [
+                { text: prompt }
+                ],
+            },
+            config: {
+                imageConfig: {
+                    aspectRatio: "3:4" // A4 Paper ratio roughly
+                }
+            }
+        });
+
+        for (const part of response.candidates[0].content.parts) {
+            if (part.inlineData) {
+                return { imageUrl: `data:image/png;base64,${part.inlineData.data}` };
+            }
         }
     }
-
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash-image',
-      contents: {
-        parts: [
-          { text: prompt }
-        ],
-      },
-      config: {
-        imageConfig: {
-          aspectRatio: "3:4" // A4 Paper ratio roughly
-        }
-      }
-    });
-
-    for (const part of response.candidates[0].content.parts) {
-      if (part.inlineData) {
-        return { imageUrl: `data:image/png;base64,${part.inlineData.data}` };
-      }
-    }
+    
     return { imageUrl: null, error: "No image generated." };
 
   } catch (error: any) {
     console.error("Gemini Image Gen Error:", error);
     let message = "Generation failed. Please try again.";
-    
-    // Handle Quota Limits (429)
-    if (
-        error.status === 429 || 
-        (error.message && error.message.includes('429')) || 
-        (error.message && error.message.includes('quota')) ||
-        (error.error && error.error.code === 429) ||
-        (error.error && error.error.status === 'RESOURCE_EXHAUSTED')
-    ) {
+    if (error.status === 429 || (error.message && error.message.includes('429'))) {
         message = "Quota limit reached. Please wait 1 minute before trying again.";
     }
-
     return { imageUrl: null, error: message };
   }
+};
+
+// NEW: HTML Worksheet Generator
+export const generateWorksheetHTML = async (topic: string, subject: string): Promise<{ html: string | null; error?: string }> => {
+    try {
+        const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+        
+        const prompt = `
+        You are an expert Montessori Curriculum Designer.
+        Create a **Printable A4 Worksheet** in raw HTML/CSS for a 5-year-old student.
+        
+        **Lesson Topic:** ${topic}
+        **Subject:** ${subject}
+
+        **Design System (CSS):**
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap');
+            body { font-family: 'Lexend', sans-serif; -webkit-print-color-adjust: exact; margin: 0; padding: 0; background-color: #f3f4f6; }
+            .a4-page { 
+                width: 210mm; min-height: 297mm; margin: 20px auto; background: white; 
+                padding: 20mm; box-sizing: border-box; position: relative;
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            }
+            @media print { 
+                body { background: white; margin: 0; } 
+                .a4-page { margin: 0; box-shadow: none; width: 100%; height: 100%; padding: 15mm; } 
+                .no-print { display: none; }
+            }
+            /* Header */
+            .header { display: flex; justify-content: space-between; margin-bottom: 40px; }
+            .field { display: flex; align-items: baseline; gap: 10px; font-size: 16px; font-weight: 600; color: #374151; }
+            .line { border-bottom: 2px dashed #9ca3af; width: 150px; display: inline-block; }
+            
+            /* Titles */
+            h1 { text-align: center; font-size: 32px; font-weight: 800; text-transform: uppercase; border-bottom: 4px solid #111827; padding-bottom: 15px; margin-bottom: 40px; letter-spacing: 2px; color: #111827; }
+            
+            /* Instructions */
+            .section { margin-bottom: 50px; break-inside: avoid; }
+            .instruction { font-size: 20px; font-weight: 700; margin-bottom: 25px; display: flex; gap: 15px; align-items: center; color: #1f2937; }
+            .badge { background: #111827; color: #fff; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+            
+            /* Math Elements */
+            .row-center { display: flex; justify-content: center; gap: 40px; align-items: center; flex-wrap: wrap; }
+            .ten-frame { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(2, 1fr); border: 3px solid #111827; width: 200px; height: 80px; background: white; }
+            .tf-cell { border: 1px solid #374151; display: flex; align-items: center; justify-content: center; }
+            .dot { width: 24px; height: 24px; background: #111827; border-radius: 50%; }
+            .answer-box { border: 3px dashed #9ca3af; border-radius: 12px; width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; font-size: 32px; color: #d1d5db; }
+            
+            /* 
+             * HANDWRITING LINE SYSTEM
+             * Height: 100px block.
+             * Top Line: @25px.
+             * Mid Line: @55px (Dashed).
+             * Base Line: @85px.
+             * Writing Height: 60px (Top to Base).
+             * Text Alignment: Top @19px with 65px font = Baseline @~84px.
+             */
+            .writing-row {
+                position: relative;
+                height: 100px; 
+                margin-bottom: 20px;
+                width: 100%;
+                break-inside: avoid;
+            }
+            .w-line-top {
+                position: absolute;
+                top: 25px; left: 0; right: 0;
+                border-top: 2px solid #374151;
+            }
+            .w-line-mid {
+                position: absolute;
+                top: 55px; left: 0; right: 0;
+                border-top: 2px dashed #9ca3af;
+            }
+            .w-line-base {
+                position: absolute;
+                top: 85px; left: 0; right: 0;
+                border-top: 2px solid #374151;
+            }
+            .w-text {
+                position: absolute;
+                top: 19px; /* Tuned for Lexend alignment */
+                left: 10px;
+                font-family: 'Lexend', sans-serif;
+                font-size: 65px; 
+                line-height: 1;
+                letter-spacing: 25px;
+                color: #e5e7eb;
+                z-index: 10;
+                white-space: nowrap;
+                overflow: hidden;
+                width: 100%;
+            }
+            
+            /* Matching */
+            .match-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 40px; }
+            .match-item { border: 2px solid #1f2937; padding: 15px 30px; border-radius: 12px; font-size: 24px; font-weight: bold; min-width: 60px; text-align: center; }
+        </style>
+
+        **Content Requirements:**
+        1. **HTML Only**: Do not use Markdown. Start with <!DOCTYPE html>.
+        2. **Wrapper**: Wrap all content in <div class="a4-page">.
+        3. **Header**: Name and Date fields at top.
+        4. **Sections**: Create 3-4 tasks tailored to: "${topic}".
+           - If Math: Use Ten-Frames (fill .tf-cell with <div class="dot"></div>) and Answer Boxes.
+           - If Literacy/Writing: Use the .writing-row structure STRICTLY:
+             <div class="writing-row">
+                <div class="w-line-top"></div>
+                <div class="w-line-mid"></div>
+                <div class="w-line-base"></div>
+                <div class="w-text">t t t t t</div>
+             </div>
+        5. **Strictly**: Do not put explanation text outside the HTML.
+        `;
+
+        const response = await ai.models.generateContent({
+            model: 'gemini-3-flash-preview',
+            contents: prompt
+        });
+
+        let html = response.text;
+        
+        // Clean up markdown code blocks if Gemini adds them despite instructions
+        if (html) {
+            html = html.replace(/```html/g, '').replace(/```/g, '');
+        }
+
+        return { html: html || null };
+
+    } catch (error: any) {
+        console.error("Worksheet Gen Error:", error);
+        return { html: null, error: "Failed to generate worksheet." };
+    }
 };
 
 export const generateFormalTranscript = async (ledger: StudentLedger): Promise<string> => {
@@ -379,7 +455,7 @@ export const generateFormalTranscript = async (ledger: StudentLedger): Promise<s
         `;
 
         const response = await ai.models.generateContent({
-            model: 'gemini-3-flash-preview',
+            model: 'gemini-3-flash-preview', // Using Flash for speed
             contents: prompt,
             config: {
                 systemInstruction: "You are the Headmaster of The Academy. You write formal, elite educational reports.",
