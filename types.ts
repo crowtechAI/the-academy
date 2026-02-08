@@ -93,6 +93,7 @@ export interface RoadmapPhase {
   id: number;
   title: string;
   months: string;
+  mission: string; // New plain English description
   mathsTarget: string;
   literacyTarget: string;
   enrichment: string;

@@ -79,25 +79,25 @@ export const ROADMAP_DATA: RoadmapPhase[] = [
     id: 1,
     title: "The Foundation",
     months: "Months 1–3",
-    mathsTarget: "Dimensions 1A (Ch 1-4)",
-    literacyTarget: "Single Letter Phonograms",
-    enrichment: "Greetings, Numbers, Plants",
+    mission: "To build the physical habits of a scholar. Perfect pencil grip, letter formation, and 'seeing' numbers as groups (not just counting).",
+    mathsTarget: "Numbers to 10",
+    literacyTarget: "Single Sounds (a-z)",
+    enrichment: "Plants & Greetings",
     color: "bg-emerald-100 text-emerald-800 border-emerald-200",
     details: {
       maths: [
-        "Weeks 1-4: Ch 1 (Numbers to 10) - Fix reversed 5",
-        "Weeks 5-8: Ch 2 (Number Bonds) - 3+2 logic",
-        "Weeks 9-12: Ch 3 (Addition) - Pasta equations"
+        "Bootcamp: Using physical objects to understand 'How many?'",
+        "Number Formation: Writing 1-10 correctly without reversing them.",
+        "Number Bonds: Understanding that 5 is made of 3 and 2."
       ],
       literacy: [
-        "Month 1: a, c, d, f, g, o, q, s",
-        "Month 2: b, e, h, i, j, k, l, m",
-        "Month 3: n, p, r, t, u, v, w, x, y, z",
-        "Task: Sand Tray & Moleskine tracing"
+        "Phonograms: Learning the sounds of single letters (a says /a/, not 'Ay').",
+        "Handwriting: Mastering the 'Clock Face' motion for circular letters.",
+        "Oral Blending: Hearing that c-a-t makes 'cat'."
       ],
       rotation: [
-        "Spanish: Greetings, Numbers 1–10",
-        "Science: Usborne pages 4–11 (Plants and Seeds)"
+        "Spanish: Basic Greetings (Hola, Adios) & Numbers.",
+        "Science: Observing plants and leaves (Biology)."
       ]
     }
   },
@@ -105,25 +105,25 @@ export const ROADMAP_DATA: RoadmapPhase[] = [
     id: 2,
     title: "The Bridge",
     months: "Months 4–6",
-    mathsTarget: "Dimensions 1A (Ch 5-9)",
-    literacyTarget: "Digraphs & CVC Blending",
-    enrichment: "Family, Colors, Animals",
+    mission: "Moving from concrete objects to mental pictures. She will start reading simple 3-letter words and subtracting numbers.",
+    mathsTarget: "Subtraction & Teens",
+    literacyTarget: "Reading Words",
+    enrichment: "Animals & Family",
     color: "bg-blue-100 text-blue-800 border-blue-200",
     details: {
       maths: [
-        "Weeks 13-16: Ch 4 (Subtraction)",
-        "Weeks 17-20: Ch 5-6 (Numbers to 20 & Ordinals)",
-        "Weeks 21-24: Ch 7-8 (Add to 20 & Shapes)"
+        "Subtraction: Taking away objects to find what is left.",
+        "Numbers to 20: Understanding that 15 is '10 and 5'.",
+        "Shapes: Recognizing and naming 2D and 3D shapes."
       ],
       literacy: [
-        "Month 4: sh, ch, th, wh, ng",
-        "Month 5: ck, dge, tch",
-        "Task: Tapping sounds, simple sentences",
-        "Daily: One full Moleskine sentence"
+        "Digraphs: Two letters making one sound (sh, ch, th).",
+        "Reading: Blending sounds to read simple books (Bob Books).",
+        "Writing: Constructing a simple sentence (e.g. 'The cat sat')."
       ],
       rotation: [
-        "Spanish: Family, Colors, Pets",
-        "Science: Usborne pages 12–25 (Mammals, Reptiles)"
+        "Spanish: Family members, Colors, and Pets.",
+        "Science: Animals, Mammals, and Reptiles."
       ]
     }
   },
@@ -131,25 +131,25 @@ export const ROADMAP_DATA: RoadmapPhase[] = [
     id: 3,
     title: "The Acceleration",
     months: "Months 7–9",
-    mathsTarget: "Dimensions 1B (Ch 10-14)",
-    literacyTarget: "Silent E & Long Vowels",
-    enrichment: "Clothes, Weather, Space",
+    mission: "Introduction to complex rules. Magic E, long vowels, and adding larger numbers. This is where 'school work' begins.",
+    mathsTarget: "Numbers to 40",
+    literacyTarget: "Complex Vowels",
+    enrichment: "Space & Weather",
     color: "bg-indigo-100 text-indigo-800 border-indigo-200",
     details: {
       maths: [
-        "Weeks 25-28: Ch 10 (Compare to 40)",
-        "Weeks 29-32: Ch 11-12 (Graphs & Numbers to 40)",
-        "Weeks 33-36: Ch 13 (Multiplication intro)"
+        "Big Numbers: Comparing numbers up to 40.",
+        "Addition: Adding two-digit numbers (20 + 5).",
+        "Graphs: Reading simple charts and data."
       ],
       literacy: [
-        "Month 7: Magic E",
-        "Month 8: Vowel Teams (ee, ai, ay, oa)",
-        "Month 9: R-Controlled (ar, er, ir, or, ur)",
-        "Task: Early Chapter Books"
+        "Magic E: How 'a_e' turns 'cap' into 'cape'.",
+        "Vowel Teams: Sounds like 'ea' (tea) and 'oa' (boat).",
+        "Fluency: Reading without sounding out every single letter."
       ],
       rotation: [
-        "Spanish: Clothes, House, Days",
-        "Science: Usborne pages 26–39 (Weather, Gravity)"
+        "Spanish: Clothes, The House, Days of the Week.",
+        "Science: Weather, Seasons, and Gravity."
       ]
     }
   },
@@ -157,25 +157,25 @@ export const ROADMAP_DATA: RoadmapPhase[] = [
     id: 4,
     title: "The Dubai Prep",
     months: "Months 10–12",
-    mathsTarget: "Dimensions 1B (Ch 15-18)",
-    literacyTarget: "Advanced Rules & Fluency",
-    enrichment: "Food, Human Body, Logic",
+    mission: "Exam readiness. We focus on speed, neatness, and the ability to work independently to prepare for entrance assessments.",
+    mathsTarget: "Multiplication & Time",
+    literacyTarget: "Fluency & Suffixes",
+    enrichment: "Human Body & Logic",
     color: "bg-amber-100 text-amber-800 border-amber-200",
     details: {
       maths: [
-        "Weeks 37-40: Ch 14 (Division intro)",
-        "Weeks 41-44: Ch 15-16 (Fractions)",
-        "Weeks 45-48: Ch 18 (Time)",
-        "Weeks 49-52: Final Review & 7+ Assessment"
+        "Multiplication: Intro to 'groups of' (2 x 5).",
+        "Fractions: Understanding halves and quarters.",
+        "Time: Reading a clock (O'clock and Half-past)."
       ],
       literacy: [
-        "Suffixes: -ing, -ed, -s, -es",
-        "Task: Non-fiction summarization",
-        "Portfolio: Full travel logs"
+        "Suffixes: Adding endings like -ing, -ed, -s.",
+        "Comprehension: Answering questions about a story.",
+        "Presentation: Perfect handwriting for assessment days."
       ],
       rotation: [
-        "Spanish: Food, Emotions, Action Verbs",
-        "Science: Usborne pages 40–60 (Space, Body)"
+        "Spanish: Food, Emotions, Action Verbs.",
+        "Science: The Human Body and Space."
       ]
     }
   }

@@ -1,18 +1,17 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { DailyPath } from './components/DailyPath';
 import { FocusMode } from './components/FocusMode';
 import { Dashboard } from './components/Dashboard'; // The Full Map
 import { AICoach } from './components/AICoach'; // The Assessment Engine
 import { SettingsView } from './components/Settings'; // New Settings Component
-import { Portfolio } from './components/Portfolio'; // Evidence & Grading
 import { Procurement } from './components/Procurement'; // Logistics
 import { OfficialRecords } from './components/OfficialRecords'; // NEW COMPONENT
 import { CreativeStudio } from './components/CreativeStudio'; // NEW COMPONENT
 import { StudentLedger, DailyScheduleEntry, LessonPlan, Tab } from './types';
 import { INITIAL_LEDGER } from './constants';
 import { getScheduleForWeek } from './scheduleData';
-import { Map, Settings, Moon, Sun, Loader2, Home, GraduationCap, FolderOpen, Menu, LogOut, LayoutDashboard, Package, FileText, Palette } from 'lucide-react';
+import { Map, Settings, Moon, Sun, Loader2, Home, GraduationCap, Menu, Package, FileText, Palette, ChevronLeft, ChevronRight, Layout, List } from 'lucide-react';
 
 const App: React.FC = () => {
   // STATE
@@ -25,20 +24,27 @@ const App: React.FC = () => {
   });
 
   // NAVIGATION STATE
-  const [view, setView] = useState<'home' | 'map' | 'coach' | 'portfolio' | 'procurement' | 'records' | 'settings' | 'studio'>('home');
+  const [view, setView] = useState<'home' | 'map' | 'coach' | 'procurement' | 'records' | 'settings' | 'studio'>('home');
+  // Lifted ViewMode State for DailyPath
+  const [viewMode, setViewMode] = useState<'daily' | 'weekly'>('daily');
+  
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   
   // Persist Ledger
   useEffect(() => {
     localStorage.setItem('academyLedger', JSON.stringify(ledger));
   }, [ledger]);
 
+  // Scroll to top on view change
+  useEffect(() => {
+    if (scrollContainerRef.current) {
+        scrollContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [view]);
+
   // SMART LEDGER UPDATER (Attaches Timestamp)
   const updateLedger = (newLedger: StudentLedger) => {
-      // If we are overwriting (Import), preserve the imported timestamp or update it? 
-      // Actually, if we are doing a local update (checking a box), we MUST update the timestamp.
-      // If we are importing (Settings), the Settings component calls setLedger directly.
-      // But for child components, we use this wrapper.
       setLedger({
           ...newLedger,
           lastModified: Date.now()
@@ -60,15 +66,29 @@ const App: React.FC = () => {
     return false;
   });
   
-  // Initialize schedule using the dynamic current date
-  const [schedule, setSchedule] = useState<DailyScheduleEntry[]>(() => {
-      // Find the Monday of the current week to initialize the schedule properly
-      const today = new Date();
-      const day = today.getDay();
-      const diff = today.getDate() - day + (day === 0 ? -6 : 1); // adjust when day is sunday
-      const monday = new Date(today.setDate(diff));
+  // DYNAMIC SCHEDULE GENERATION
+  // Re-calculates the week whenever currentDate changes to ensure we always have data
+  const schedule = useMemo(() => {
+      const current = new Date(currentDate);
+      const day = current.getDay(); // 0 is Sunday
+      // Calculate Monday of the specific week containing currentDate
+      const diff = current.getDate() - day + (day === 0 ? -6 : 1); 
+      const monday = new Date(current.setDate(diff));
       return getScheduleForWeek(monday.toISOString().split('T')[0]);
-  });
+  }, [currentDate]);
+
+  // Date Navigation Handlers
+  const handleNextDay = () => {
+      const next = new Date(currentDate);
+      next.setDate(next.getDate() + 1);
+      setCurrentDate(next.toISOString().split('T')[0]);
+  };
+
+  const handlePrevDay = () => {
+      const prev = new Date(currentDate);
+      prev.setDate(prev.getDate() - 1);
+      setCurrentDate(prev.toISOString().split('T')[0]);
+  };
 
   // DARK MODE TOGGLE
   useEffect(() => {
@@ -92,11 +112,6 @@ const App: React.FC = () => {
       </div>
     );
   }
-
-  // HELPER: Calculate Progress
-  const completedCount = Object.keys(ledger.progressData)
-    .filter(k => k.startsWith(currentDate)).length;
-  const progress = Math.min(100, Math.round((completedCount / 4) * 100)); 
 
   // SIDEBAR NAV ITEM
   const NavItem = ({ id, icon: Icon, label }: { id: typeof view, icon: any, label: string }) => (
@@ -127,11 +142,10 @@ const App: React.FC = () => {
           </div>
           
           <nav className="flex-1 space-y-2">
-             <NavItem id="home" icon={Home} label="Today's Path" />
+             <NavItem id="home" icon={Home} label="Daily Path" />
              <NavItem id="map" icon={Map} label="The Roadmap" />
              <NavItem id="coach" icon={GraduationCap} label="The Director" />
              <NavItem id="studio" icon={Palette} label="Creative Studio" />
-             <NavItem id="portfolio" icon={FolderOpen} label="Evidence Locker" />
              <NavItem id="records" icon={FileText} label="Official Records" />
              <NavItem id="procurement" icon={Package} label="Logistics" />
           </nav>
@@ -150,23 +164,21 @@ const App: React.FC = () => {
         
         {/* HEADER */}
         {!activeLesson && (
-            <header className="shrink-0 px-6 py-6 md:px-10 md:py-8 flex justify-between items-end bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm z-10 border-b border-slate-100 dark:border-slate-800/50 md:border-none">
+            <header className="shrink-0 px-6 py-6 md:px-10 md:py-8 flex flex-col md:flex-row md:justify-between md:items-end gap-4 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm z-10 border-b border-slate-100 dark:border-slate-800/50 md:border-none">
                 <div>
                     <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">
-                        {view === 'home' && "Phase 1 • Week 1"}
+                        {view === 'home' && "Phase 1 • Daily Operations"}
                         {view === 'map' && "Academic Trajectory"}
                         {view === 'coach' && "AI Assessment Engine"}
-                        {view === 'portfolio' && "Student Portfolio"}
                         {view === 'records' && "Compliance & Transcripts"}
                         {view === 'procurement' && "Supply Chain"}
                         {view === 'settings' && "Configuration"}
                         {view === 'studio' && "Art & Activities"}
                     </div>
                     <h1 className="text-2xl md:text-3xl font-bold tracking-tight animate-in fade-in duration-300 key={view}">
-                        {view === 'home' && new Date(currentDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+                        {view === 'home' && "Daily Schedule"}
                         {view === 'map' && "The Master Roadmap"}
                         {view === 'coach' && "The Director"}
-                        {view === 'portfolio' && "Evidence Locker"}
                         {view === 'records' && "Official Records"}
                         {view === 'procurement' && "Procurement & Logistics"}
                         {view === 'settings' && "Device Sync & Settings"}
@@ -175,15 +187,48 @@ const App: React.FC = () => {
                 </div>
 
                 <div className="flex gap-4 items-center">
-                    {/* Progress Ring */}
+                    
+                    {/* INLINE DATE NAVIGATOR (Only on Home/Daily Schedule View) */}
                     {view === 'home' && (
-                        <div className="flex items-center gap-3 bg-white dark:bg-slate-900 px-4 py-2 rounded-full shadow-sm border border-slate-100 dark:border-slate-800">
-                            <div className="w-8 h-8 rounded-full border-4 border-slate-100 dark:border-slate-800 relative flex items-center justify-center">
-                                <div className="absolute inset-0 rounded-full border-4 border-indigo-600 border-t-transparent transition-all duration-500" style={{ transform: `rotate(${progress * 3.6}deg)` }}></div>
-                                <span className="text-[8px] font-bold">{progress}%</span>
+                        <div className="flex items-center gap-3 animate-in fade-in slide-in-from-right-4 duration-500">
+                            {/* Date Controls */}
+                            <div className="flex items-center bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                                <button onClick={handlePrevDay} className="p-2 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg text-slate-500 transition-colors">
+                                    <ChevronLeft size={18} />
+                                </button>
+                                <span className="text-sm font-bold text-slate-700 dark:text-slate-300 w-28 text-center hidden sm:block">
+                                    {new Date(currentDate).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                                </span>
+                                <span className="text-sm font-bold text-slate-700 dark:text-slate-300 w-20 text-center block sm:hidden">
+                                    {new Date(currentDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                                </span>
+                                <button onClick={handleNextDay} className="p-2 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg text-slate-500 transition-colors">
+                                    <ChevronRight size={18} />
+                                </button>
                             </div>
-                            <div className="hidden md:block text-xs font-bold text-slate-500">
-                                Daily Goals
+
+                            {/* View Toggle */}
+                            <div className="flex bg-slate-200 dark:bg-slate-800 p-1 rounded-xl">
+                                <button 
+                                    onClick={() => setViewMode('daily')}
+                                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                                        viewMode === 'daily' 
+                                            ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-white shadow-sm' 
+                                            : 'text-slate-500 dark:text-slate-400'
+                                    }`}
+                                >
+                                    <Layout size={14} /> <span className="hidden sm:inline">Daily</span>
+                                </button>
+                                <button 
+                                    onClick={() => setViewMode('weekly')}
+                                    className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                                        viewMode === 'weekly' 
+                                            ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-white shadow-sm' 
+                                            : 'text-slate-500 dark:text-slate-400'
+                                    }`}
+                                >
+                                    <List size={14} /> <span className="hidden sm:inline">Weekly</span>
+                                </button>
                             </div>
                         </div>
                     )}
@@ -197,7 +242,10 @@ const App: React.FC = () => {
         )}
 
         {/* VIEW CONTAINER */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden p-6 md:p-10 no-scrollbar relative">
+        <div 
+            ref={scrollContainerRef}
+            className="flex-1 overflow-y-auto overflow-x-hidden p-6 md:p-10 no-scrollbar relative"
+        >
             <div className="max-w-7xl mx-auto h-full">
                 {activeLesson ? (
                 <FocusMode 
@@ -213,24 +261,29 @@ const App: React.FC = () => {
                     {view === 'home' && (
                     <DailyPath 
                         dayData={todayData} 
+                        fullSchedule={schedule}
+                        currentDate={currentDate}
+                        viewMode={viewMode}
+                        onDateChange={setCurrentDate}
                         ledger={ledger}
                         onUpdateLedger={updateLedger}
                         onSelectLesson={(plan, type) => setActiveLesson({ plan, type })}
-                        onLaunchAssessment={() => setView('portfolio')}
                     />
                     )}
                     {view === 'map' && (
                         <Dashboard 
                             ledger={ledger} 
-                            onNavigate={(tab) => { if (tab === Tab.WEEKLY) setView('home'); }}
+                            onNavigate={(tab) => { 
+                                if (tab === Tab.WEEKLY) {
+                                    setView('home');
+                                    setViewMode('weekly'); // Switch to weekly view
+                                }
+                            }}
                             onSetWeek={(date) => { setCurrentDate(date); setView('home'); }}
                         />
                     )}
                     {view === 'coach' && (
                         <AICoach ledger={ledger} />
-                    )}
-                    {view === 'portfolio' && (
-                        <Portfolio ledger={ledger} onUpdateLedger={updateLedger} />
                     )}
                     {view === 'records' && (
                         <OfficialRecords ledger={ledger} />
@@ -320,14 +373,6 @@ const App: React.FC = () => {
            >
              <GraduationCap size={20} />
              <span className="text-[10px] font-bold">Director</span>
-           </button>
-
-           <button 
-             onClick={() => { setView('portfolio'); setMobileMenuOpen(false); }}
-             className={`p-2 flex flex-col items-center gap-1 transition-colors rounded-xl ${view === 'portfolio' ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'hover:text-slate-600 dark:hover:text-slate-200'}`}
-           >
-             <FolderOpen size={20} />
-             <span className="text-[10px] font-bold">Evidence</span>
            </button>
 
            <button 

@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { ROADMAP_DATA } from '../constants';
-import { BookOpen, GraduationCap, Calculator, Globe, ChevronDown, ChevronUp, Lock, CheckCircle2, MapPin, Calendar, ArrowRight, Tent, BatteryCharging } from 'lucide-react';
+import { BookOpen, GraduationCap, Calculator, Globe, ChevronDown, ChevronUp, Lock, CheckCircle2, MapPin, Calendar, ArrowRight, Tent, BatteryCharging, Flame } from 'lucide-react';
 import { AssessmentLedger } from './AssessmentLedger';
 import { StudentLedger, Tab } from '../types';
 
@@ -39,11 +39,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ ledger, onNavigate, onSetW
 
       {/* 2. Roadmap Header Section */}
       <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800 relative overflow-hidden transition-colors duration-300">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-amber-50 dark:bg-amber-900/20 rounded-full -mr-10 -mt-10 opacity-50"></div>
         
-        <div className="relative z-10">
-          <div className="flex items-center justify-between mb-4">
-             <div>
+        {/* TOP TOGGLE: Bootcamp Mode - HIGHLIGHTED */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 border-b border-slate-100 dark:border-slate-800 pb-6">
+            <div>
                 <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Academic Roadmap</h2>
                 <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-sm mt-1">
                    <Calendar size={14} />
@@ -51,20 +50,31 @@ export const Dashboard: React.FC<DashboardProps> = ({ ledger, onNavigate, onSetW
                    <span className="text-slate-300 dark:text-slate-600">|</span>
                    <span className="text-indigo-600 dark:text-indigo-400 font-bold">Week {currentWeek}</span>
                 </div>
-             </div>
-             
-             {/* Sustainability Score */}
-             <div className="hidden sm:flex flex-col items-end">
-                 <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 px-3 py-1.5 rounded-full border border-emerald-100 dark:border-emerald-900">
-                     <BatteryCharging size={16} />
-                     <span className="text-xs font-bold uppercase tracking-wider">Burnout Guard Active</span>
-                 </div>
-                 <span className="text-[10px] text-slate-400 mt-1">Target: 80% Completion (Not 100%)</span>
-             </div>
-          </div>
+            </div>
 
+            <button 
+                onClick={() => { onSetWeek("2026-02-09"); onNavigate(Tab.WEEKLY); }}
+                className="group relative flex items-center justify-between gap-4 bg-amber-100 dark:bg-amber-900/40 p-1.5 pr-4 rounded-full border-2 border-amber-400 dark:border-amber-600 hover:bg-amber-200 dark:hover:bg-amber-900/60 transition-all cursor-pointer w-full md:w-auto shadow-md"
+            >
+                {/* Pulse Animation for visibility */}
+                <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full animate-ping"></div>
+                <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"></div>
+
+                <div className="bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider group-hover:text-amber-700 transition-colors">
+                    Start Here
+                </div>
+                <div className="flex items-center gap-2 text-xs font-bold text-amber-800 dark:text-amber-200 uppercase tracking-wider transition-colors">
+                    <Tent size={14} />
+                    <span>Bootcamp Protocol</span>
+                    <ArrowRight size={14} />
+                </div>
+            </button>
+        </div>
+
+        <div className="relative z-10">
+          
           {/* Year Progress Bar */}
-          <div className="mt-6">
+          <div className="mt-2">
             <div className="flex justify-between text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
               <span>Start</span>
               <span>{progressPercent}% Complete</span>
@@ -144,6 +154,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ ledger, onNavigate, onSetW
                 <div className="px-5 pb-6 animate-in slide-in-from-top-2 duration-200">
                   <div className="h-px w-full bg-slate-100 dark:bg-slate-800 mb-5"></div>
                   
+                  {/* Plain English Mission Statement */}
+                  <div className="mb-6 bg-slate-50 dark:bg-slate-950/50 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
+                      <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Phase Mission</h4>
+                      <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
+                          {phase.mission}
+                      </p>
+                  </div>
+
                   <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-3">
                     
                     {/* Maths Column */}
@@ -153,7 +171,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ ledger, onNavigate, onSetW
                         <h4 className="font-bold text-sm">Maths Focus</h4>
                       </div>
                       <p className="text-xs font-bold text-slate-600 dark:text-slate-300 mb-3 bg-white dark:bg-slate-800 p-2 rounded border border-indigo-100 dark:border-indigo-800 inline-block">
-                        Goal: {phase.mathsTarget}
+                        Target: {phase.mathsTarget}
                       </p>
                       <ul className="space-y-2">
                         {phase.details.maths.map((item, idx) => (
@@ -172,7 +190,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ ledger, onNavigate, onSetW
                         <h4 className="font-bold text-sm">Literacy Focus</h4>
                       </div>
                       <p className="text-xs font-bold text-slate-600 dark:text-slate-300 mb-3 bg-white dark:bg-slate-800 p-2 rounded border border-emerald-100 dark:border-emerald-800 inline-block">
-                        Goal: {phase.literacyTarget}
+                        Target: {phase.literacyTarget}
                       </p>
                       <ul className="space-y-2">
                         {phase.details.literacy.map((item, idx) => (
@@ -204,36 +222,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ ledger, onNavigate, onSetW
                     </div>
 
                   </div>
-                  
-                  {/* BOOTCAMP MODULE (Specific to Phase 1) */}
-                  {phase.id === 1 && (
-                      <div 
-                        className="mt-6 bg-slate-800 text-white p-5 rounded-xl border border-slate-700 relative overflow-hidden group cursor-pointer hover:bg-slate-700 transition-colors shadow-lg" 
-                        onClick={() => { onSetWeek("2026-02-09"); onNavigate(Tab.WEEKLY); }}
-                      >
-                          <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500 rounded-full blur-[60px] opacity-20 group-hover:opacity-30 transition-opacity"></div>
-                          <div className="relative z-10 flex items-center justify-between">
-                              <div className="flex items-center gap-4">
-                                  <div className="w-12 h-12 bg-amber-500 rounded-lg flex items-center justify-center text-white shadow-lg shadow-amber-500/20">
-                                      <Tent size={24} />
-                                  </div>
-                                  <div>
-                                      <h4 className="text-lg font-bold text-white flex items-center gap-2">
-                                          Bootcamp Area
-                                          <span className="bg-amber-500 text-[10px] px-2 py-0.5 rounded text-slate-900 font-bold uppercase">Feb 9 - 20</span>
-                                      </h4>
-                                      <p className="text-slate-300 text-xs mt-1">
-                                          2 Weeks of Intensive "Pasta Method" Maths & "Salt Tray" Literacy.
-                                          <br/>No books required. Just Geminis.
-                                      </p>
-                                  </div>
-                              </div>
-                              <div className="bg-white text-slate-900 p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity transform translate-x-2 group-hover:translate-x-0">
-                                  <ArrowRight size={20} />
-                              </div>
-                          </div>
-                      </div>
-                  )}
 
                   {/* Shipment Reminder for Bridge Phase or later */}
                   {phase.id === 2 && (

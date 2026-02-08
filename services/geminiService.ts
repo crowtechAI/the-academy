@@ -205,7 +205,9 @@ export const generateAssessmentHTML = async (context: string, type: 'student' | 
         Role: Headmaster of an elite academy.
         Task: Create a **Director's Assessment Script** (HTML) for the parent to read aloud.
         Context from Ledger: ${JSON.stringify(ledger.progressData)}
-        Context Message: "${context}"
+        
+        **PROVIDED CURRICULUM CONTEXT:**
+        ${context}
         
         **Design System (Use the provided CSS classes):**
         - Wrap each task in <div class="section">...</div>.
@@ -214,12 +216,10 @@ export const generateAssessmentHTML = async (context: string, type: 'student' | 
         - Use <span class="say-label">Say to Child:</span> followed by <div class="say-text">"..."</div>.
         - Use <span class="action-label">Look For:</span> followed by <div class="action-text">...</div>.
 
-        **Content Requirements:**
-        1. **Task 1 (Formation):** Dictate a number or letter.
-        2. **Task 2 (Quantity):** Ask her to fill a Ten-Frame or count dots.
-        3. **Task 3 (Literacy):** Ask her to read a phonogram or simple word.
-        4. **Task 4 (Composition):** Ask her to draw something specific.
-        5. **Task 5 (Executive Function):** A physical command (e.g. "Put your pencil behind your ear").
+        **Content Requirements (Strict "4+1" Golden Review Protocol):**
+        1. **Task 1-4 (Current Week):** Based on the 'Current Week Topics' provided in the context.
+        2. **Task 5 (Retention Check):** Based on the 'Review Week Topics' (4 Weeks Ago). **You MUST explicitly label Task 5 as "GOLDEN REVIEW: 4-Week Retention Check".**
+        3. If no review data is provided in context, use Task 5 for a challenging current week item.
         
         **Output Rules:**
         - Valid HTML5 only. Start with <!DOCTYPE html>.
