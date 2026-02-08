@@ -1,7 +1,7 @@
 
 import React, { useRef } from 'react';
 import { StudentLedger } from '../types';
-import { User, GraduationCap, Save, Download, Upload, FileJson, Users, Calculator, BookOpen, PenTool, Globe, Image as ImageIcon, FlaskConical } from 'lucide-react';
+import { User, GraduationCap, Save, Download, Upload, FileJson, Users, Calculator, BookOpen, PenTool, Globe, Image as ImageIcon, FlaskConical, Laptop2, ArrowRight } from 'lucide-react';
 
 interface SettingsProps {
   ledger: StudentLedger;
@@ -46,7 +46,7 @@ export const SettingsView: React.FC<SettingsProps> = ({ ledger, onUpdate }) => {
     const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(ledger, null, 2));
     const downloadAnchorNode = document.createElement('a');
     downloadAnchorNode.setAttribute("href", dataStr);
-    downloadAnchorNode.setAttribute("download", `Academy_Master_Ledger_${new Date().toISOString().split('T')[0]}.json`);
+    downloadAnchorNode.setAttribute("download", `Academy_Sync_${ledger.studentName}_${new Date().toISOString().split('T')[0]}.json`);
     document.body.appendChild(downloadAnchorNode);
     downloadAnchorNode.click();
     downloadAnchorNode.remove();
@@ -65,10 +65,21 @@ export const SettingsView: React.FC<SettingsProps> = ({ ledger, onUpdate }) => {
           const imported = JSON.parse(e.target?.result as string);
           // Basic validation to ensure it's a valid ledger
           if (imported.studentName && imported.phase) {
+             
+             // TIMESTAMP CHECK (Sync Safety)
+             const currentMod = ledger.lastModified || 0;
+             const importedMod = imported.lastModified || 0;
+             
+             if (importedMod < currentMod) {
+                 if (!window.confirm("Warning: You are attempting to import an older version of the data over a newer version. This will result in data loss. Continue?")) {
+                     return;
+                 }
+             }
+
              onUpdate({ ...ledger, ...imported });
-             alert("Master Ledger restored successfully from file.");
+             alert("Sync Complete: Master Ledger updated successfully.");
           } else {
-             alert("Invalid ledger file. Please select a valid Academy_Ledger.json file.");
+             alert("Invalid ledger file. Please select a valid Academy_Sync.json file.");
           }
         } catch (err) {
           alert("Error parsing file. Please check the format.");
@@ -83,6 +94,60 @@ export const SettingsView: React.FC<SettingsProps> = ({ ledger, onUpdate }) => {
   return (
     <div className="space-y-6 pb-20 pt-4">
         
+        {/* SYNC HUB (Crucial for Multi-Device) */}
+        <div className="bg-indigo-900 text-white p-6 rounded-2xl shadow-lg border border-indigo-800 relative overflow-hidden">
+             <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-600 rounded-full blur-[80px] opacity-30"></div>
+             
+             <h2 className="text-xl font-bold mb-2 flex items-center gap-2 relative z-10">
+                <Laptop2 size={24} className="text-amber-400" /> Device Synchronization
+             </h2>
+             <p className="text-indigo-200 text-sm mb-6 max-w-lg relative z-10">
+                The Academy data lives on this specific device. To sync progress between Mum and Dad, follow this protocol at the end of a shift.
+             </p>
+
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 relative z-10">
+                <button 
+                   onClick={handleExport}
+                   className="flex items-center justify-between p-4 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl transition-colors group text-left"
+                >
+                    <div>
+                        <div className="font-bold text-white mb-1 flex items-center gap-2">
+                            <Download size={18} /> Export for Partner
+                        </div>
+                        <div className="text-[10px] text-indigo-200">Save file to send via WhatsApp/Email</div>
+                    </div>
+                    <ArrowRight size={18} className="text-white/50 group-hover:text-white transition-colors" />
+                </button>
+
+                <button 
+                   onClick={handleImportClick}
+                   className="flex items-center justify-between p-4 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl transition-colors group text-left"
+                >
+                    <div>
+                        <div className="font-bold text-white mb-1 flex items-center gap-2">
+                            <Upload size={18} /> Import from Partner
+                        </div>
+                        <div className="text-[10px] text-indigo-200">Load file received from partner</div>
+                    </div>
+                    <ArrowRight size={18} className="text-white/50 group-hover:text-white transition-colors" />
+                </button>
+             </div>
+             
+             <div className="mt-4 pt-4 border-t border-indigo-800 text-[10px] text-indigo-400 flex justify-between items-center relative z-10">
+                 <span>Last Modified: {new Date(ledger.lastModified || Date.now()).toLocaleString()}</span>
+                 <span className="bg-indigo-950 px-2 py-1 rounded text-indigo-300">Version Control Active</span>
+             </div>
+        </div>
+
+        {/* Hidden Input for Import */}
+        <input 
+            type="file" 
+            ref={fileInputRef} 
+            className="hidden" 
+            accept=".json" 
+            onChange={handleImport}
+        />
+
         {/* Profile Section */}
         <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
             <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
@@ -287,52 +352,14 @@ export const SettingsView: React.FC<SettingsProps> = ({ ledger, onUpdate }) => {
             </div>
         </div>
 
-        {/* Data Management Section */}
-        <div className="bg-slate-50 dark:bg-slate-900/50 p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
-             <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
-                <FileJson size={20} className="text-slate-500" /> Data Management
-            </h2>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <button 
-                   onClick={handleExport}
-                   className="flex items-center justify-center gap-2 py-4 px-6 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm"
-                >
-                    <Download size={20} className="text-indigo-600 dark:text-indigo-400" />
-                    <div className="text-left">
-                        <div className="font-bold text-slate-800 dark:text-white text-sm">Download Master Ledger</div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400">Save JSON to permanent storage</div>
-                    </div>
-                </button>
-
-                <button 
-                   onClick={handleImportClick}
-                   className="flex items-center justify-center gap-2 py-4 px-6 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm"
-                >
-                    <Upload size={20} className="text-emerald-600 dark:text-emerald-400" />
-                    <div className="text-left">
-                        <div className="font-bold text-slate-800 dark:text-white text-sm">Restore from Backup</div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400">Overwrite current data with file</div>
-                    </div>
-                </button>
-                {/* Hidden Input for Import */}
-                <input 
-                   type="file" 
-                   ref={fileInputRef} 
-                   className="hidden" 
-                   accept=".json" 
-                   onChange={handleImport}
-                />
+        {/* Footer Info */}
+        <div className="mt-6 flex flex-col items-center justify-center text-center p-4 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-xs mb-1">
+                    <Save size={14} /> Auto-Save Enabled
             </div>
-
-            <div className="mt-6 flex flex-col items-center justify-center text-center p-4 border-t border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 text-xs mb-1">
-                     <Save size={14} /> Auto-Save Enabled
-                </div>
-                <p className="text-[10px] text-slate-400">
-                    Your progress is automatically saved to browser storage. <br/>Use the "Download" button above for permanent monthly backups.
-                </p>
-            </div>
+            <p className="text-[10px] text-slate-400">
+                Your progress is automatically saved to your device. Use the "Device Synchronization" tools above to move data between laptops.
+            </p>
         </div>
 
     </div>

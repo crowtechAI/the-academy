@@ -2,6 +2,7 @@
 import { RoadmapPhase, WeeklyTask, StudentLedger, HistoryChapter, ProcurementWave } from './types';
 
 export const INITIAL_LEDGER: StudentLedger = {
+  lastModified: Date.now(),
   studentName: "Mia",
   age: "5.x",
   phase: "Phase 1: Foundations",

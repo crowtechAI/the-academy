@@ -25,6 +25,7 @@ export interface AssessmentRecord {
 }
 
 export interface StudentLedger {
+  lastModified: number; // Timestamp for sync version control
   studentName: string;
   age: string;
   phase: string;

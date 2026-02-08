@@ -361,7 +361,8 @@ export const generateFormalTranscript = async (ledger: StudentLedger): Promise<s
         
         const attendanceValues = Object.values(ledger.attendance || {});
         const totalDays = attendanceValues.length;
-        const presentDays = attendanceValues.filter(s => s === 'Present').length;
+        // UPDATE: Count Life Learning as Present
+        const presentDays = attendanceValues.filter(s => s === 'Present' || s === 'Life Learning').length;
         const sickDays = attendanceValues.filter(s => s === 'Sick').length;
         const attendanceRate = totalDays > 0 ? Math.round((presentDays / totalDays) * 100) : 100;
         
@@ -375,7 +376,7 @@ export const generateFormalTranscript = async (ledger: StudentLedger): Promise<s
         Current Phase: ${ledger.phase}
         
         **Attendance Record:**
-        - Rate: ${attendanceRate}%
+        - Rate: ${attendanceRate}% (Includes Life Learning/Field Trips)
         - Recorded Sick Days: ${sickDays}
         
         **Rubric Status:**
@@ -386,7 +387,11 @@ export const generateFormalTranscript = async (ledger: StudentLedger): Promise<s
         
         **INSTRUCTIONS:**
         1. **Tone:** Highly professional, pedagogical, authoritative.
-        2. **Structure:** Executive Summary, Mathematics, Literacy, Holistic Development.
+        2. **Structure:** 
+           - **Executive Summary:** Start with a confirmation of full-time home education provision and specifically mention the attendance/engagement rate of ${attendanceRate}%.
+           - **Mathematics Provision**
+           - **Literacy Provision**
+           - **Holistic Development**
         Do not use markdown like **bold**. Just plain text paragraphs.
         `;
 

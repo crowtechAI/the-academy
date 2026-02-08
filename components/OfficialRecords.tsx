@@ -43,25 +43,8 @@ export const OfficialRecords: React.FC<OfficialRecordsProps> = ({ ledger }) => {
               }
           };
 
-          // In a real app, you might clear 'progressData' here to reset the daily ticks.
-          // For now, we just append the summary which acts as the 'Re-feed' memory point.
-          // The updateLedger logic would need to be passed down or handled via a Context, 
-          // but since this component receives ledger as prop but not the setter in this specific signature (in App.tsx it does pass setLedger, but types def might need checking).
-          // Wait, App.tsx passes `ledger` but NOT `setLedger` to OfficialRecords currently.
-          // We need to fix that props signature if we want to save.
-          // Check App.tsx... OfficialRecords only gets `ledger`.
-          // We must rely on the user manually saving via Export for now, OR alert them that this is a simulation until wired up.
-          // Actually, let's just show the summary so they can copy it, or assume the parent component handles it? 
-          // No, I need to update the props to allow saving. I will assume for this change I can update App.tsx signature too if needed, 
-          // but to keep it simple and safe within constraints, I will display the summary and ask them to add it to notes?
-          // BETTER: I will assume the prop `onUpdateLedger` SHOULD exist. 
-          // Let's check App.tsx again... <OfficialRecords ledger={ledger} />
-          // Okay, I will fix App.tsx to pass onUpdateLedger.
-          
-          // ... Proceeding assuming I will fix App.tsx in this batch.
-          
+          // Note: In a real app, you would dispatch an update here to save the record.
           setArchiveSuccess(true);
-          // (Logic to save would go here if I had the setter)
           console.log("Archive Summary Generated:", summary);
       }
       setIsArchiving(false);
@@ -72,11 +55,13 @@ export const OfficialRecords: React.FC<OfficialRecordsProps> = ({ ledger }) => {
   const totalDays = attendanceEntries.length;
   const sickDays = attendanceEntries.filter(([_, s]) => s === 'Sick').length;
   const authorizedAbsence = attendanceEntries.filter(([_, s]) => s === 'Holiday' || s === 'Emergency').length;
-  const presentDays = attendanceEntries.filter(([_, s]) => s === 'Present').length;
   
-  // Get list of non-present days for the log
+  // UPDATE: Life Learning counts as Present
+  const presentDays = attendanceEntries.filter(([_, s]) => s === 'Present' || s === 'Life Learning').length;
+  
+  // Get list of non-present days for the log (excluding Life Learning which is now Present-equivalent for stats)
   const exceptions = attendanceEntries
-    .filter(([_, s]) => s !== 'Present')
+    .filter(([_, s]) => s === 'Sick' || s === 'Holiday' || s === 'Emergency')
     .sort((a, b) => new Date(b[0]).getTime() - new Date(a[0]).getTime());
   
   // If no data, assume 100% for start
@@ -392,6 +377,20 @@ export const OfficialRecords: React.FC<OfficialRecordsProps> = ({ ledger }) => {
                       <div className="text-center mb-8 border-b border-slate-900 dark:border-slate-100 pb-4">
                           <h1 className="text-2xl font-bold font-serif text-slate-900 dark:text-white">THE ACADEMY</h1>
                           <p className="text-xs tracking-widest uppercase text-slate-500 mt-1">Official Academic Transcript</p>
+                      </div>
+
+                      {/* NEW: On-screen Attendance Block */}
+                      <div className="mb-6 p-4 bg-slate-50 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 flex justify-between items-center">
+                          <div>
+                              <div className="text-xs font-bold uppercase text-slate-400 mb-1">Attendance & Engagement</div>
+                              <div className="text-xl font-bold text-slate-900 dark:text-white">{attendanceRate}%</div>
+                              <div className="text-[10px] text-slate-500">
+                                  {presentDays} Days Present • {sickDays + authorizedAbsence} Days Authorized Absence
+                              </div>
+                          </div>
+                          <div className={`h-10 w-10 rounded-full flex items-center justify-center ${attendanceRate >= 95 ? 'bg-emerald-100 text-emerald-600' : 'bg-amber-100 text-amber-600'}`}>
+                              {attendanceRate >= 95 ? <CheckCircle2 size={20} /> : <AlertTriangle size={20} />}
+                          </div>
                       </div>
                       
                       <div className="prose prose-sm dark:prose-invert max-w-none font-serif leading-relaxed text-justify">

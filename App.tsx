@@ -32,6 +32,18 @@ const App: React.FC = () => {
     localStorage.setItem('academyLedger', JSON.stringify(ledger));
   }, [ledger]);
 
+  // SMART LEDGER UPDATER (Attaches Timestamp)
+  const updateLedger = (newLedger: StudentLedger) => {
+      // If we are overwriting (Import), preserve the imported timestamp or update it? 
+      // Actually, if we are doing a local update (checking a box), we MUST update the timestamp.
+      // If we are importing (Settings), the Settings component calls setLedger directly.
+      // But for child components, we use this wrapper.
+      setLedger({
+          ...newLedger,
+          lastModified: Date.now()
+      });
+  };
+
   // DYNAMIC DATE INITIALIZATION
   // Starts on today's actual date
   const [currentDate, setCurrentDate] = useState(() => {
@@ -154,7 +166,7 @@ const App: React.FC = () => {
                         {view === 'portfolio' && "Evidence Locker"}
                         {view === 'records' && "Official Records"}
                         {view === 'procurement' && "Procurement & Logistics"}
-                        {view === 'settings' && "Settings"}
+                        {view === 'settings' && "Device Sync & Settings"}
                     </h1>
                 </div>
 
@@ -189,7 +201,7 @@ const App: React.FC = () => {
                     type={activeLesson.type}
                     date={currentDate}
                     ledger={ledger}
-                    onComplete={(updatedLedger) => setLedger(updatedLedger)}
+                    onComplete={updateLedger}
                     onExit={() => setActiveLesson(null)}
                 />
                 ) : (
@@ -198,7 +210,7 @@ const App: React.FC = () => {
                     <DailyPath 
                         dayData={todayData} 
                         ledger={ledger}
-                        onUpdateLedger={setLedger}
+                        onUpdateLedger={updateLedger}
                         onSelectLesson={(plan, type) => setActiveLesson({ plan, type })}
                         onLaunchAssessment={() => setView('portfolio')}
                     />
@@ -214,15 +226,17 @@ const App: React.FC = () => {
                         <AICoach ledger={ledger} />
                     )}
                     {view === 'portfolio' && (
-                        <Portfolio ledger={ledger} onUpdateLedger={setLedger} />
+                        <Portfolio ledger={ledger} onUpdateLedger={updateLedger} />
                     )}
                     {view === 'records' && (
                         <OfficialRecords ledger={ledger} />
                     )}
                     {view === 'procurement' && (
-                        <Procurement ledger={ledger} onUpdateLedger={setLedger} currentDate={currentDate} />
+                        <Procurement ledger={ledger} onUpdateLedger={updateLedger} currentDate={currentDate} />
                     )}
                     {view === 'settings' && (
+                        // SettingsView receives setLedger directly for imports, but we can pass updateLedger for text changes
+                        // Actually, imports should probably overwrite everything including timestamp
                         <SettingsView ledger={ledger} onUpdate={(l) => setLedger(l)} />
                     )}
                 </div>
@@ -263,7 +277,7 @@ const App: React.FC = () => {
                     className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${view === 'settings' ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
                 >
                     <Settings size={20} />
-                    <span className="font-bold text-sm">System Config</span>
+                    <span className="font-bold text-sm">Device Sync & Settings</span>
                 </button>
             </div>
         </div>
