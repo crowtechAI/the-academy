@@ -1,7 +1,8 @@
+
 import React, { useRef, useState, useMemo } from 'react';
 import { Camera, Send, Award, PenTool, Brain, Ear, Mic, Upload, Plus, CheckCircle, CheckCircle2, Loader2, Info, ChevronRight, AlertCircle, Video, FileText, ScrollText, Printer, Sparkles, GraduationCap, AlertTriangle, MessageSquare } from 'lucide-react';
 import { StudentLedger, AssessmentRecord } from '../types';
-import { sendMessageToGemini, generateAssessmentText, evaluateEvidence } from '../services/geminiService';
+import { generateAssessmentHTML, evaluateEvidence } from '../services/geminiService';
 
 interface PortfolioProps {
   ledger: StudentLedger;
@@ -109,7 +110,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
   // New: Parent Note State
   const [parentNote, setParentNote] = useState("");
 
-  // Assessment Generation State
+  // Assessment Generation State (Now stores HTML string)
   const [assessmentSheet, setAssessmentSheet] = useState<string | null>(null);
   const [assessmentScript, setAssessmentScript] = useState<string | null>(null);
   const [assessLoading, setAssessLoading] = useState(false);
@@ -158,8 +159,6 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
   const handleSubmitAssessment = async () => {
     setIsSubmitting(true);
     setFeedback(null);
-
-    const evidenceCount = ledger.gallery.length;
 
     // 1. Construct the Report Prompt
     const reportPrompt = `
@@ -247,103 +246,36 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
     setAssessmentScript(null);
     setAssessError(null);
 
-    // 1. Generate Teacher Script (Text) FIRST
-    const scriptPrompt = `Generate the 'Director's Pocket Script' for the current week's assessment. 
-    Format it strictly for printing with: ## 1. Formation, ## 2. Quantity, ## 3. LoE Check, ## 4. Logic, ## 5. Composition, ## 6. Life Skills (Executive Function), ## Red Flags.
-    Keep it concise.`;
+    // 1. Generate Teacher Script (HTML) - The "Lead"
+    // Context is generic here ("Weekly Assessment")
+    const { html: scriptHtml, error: scriptError } = await generateAssessmentHTML("Weekly Assessment", 'teacher', ledger);
     
-    try {
-        // Call Gemini 3 Flash for the script (it's fast)
-        const scriptResult = await sendMessageToGemini(scriptPrompt, ledger);
-        setAssessmentScript(scriptResult);
-
-        // 2. Generate Student Sheet (TEXT via Gemini 3 Pro) SECOND
-        // We pass the script as context so the worksheet matches the verbal questions
-        const sheetResult = await generateAssessmentText(scriptResult, ledger);
-        
-        if (sheetResult.includes("Error")) {
-            setAssessError("Could not generate student sheet.");
-        } else {
-            setAssessmentSheet(sheetResult);
-        }
-    } catch (e) {
-        setAssessError("Connection error.");
-    } finally {
+    if (scriptError || !scriptHtml) {
+        setAssessError("Failed to generate script.");
         setAssessLoading(false);
+        return;
     }
+    setAssessmentScript(scriptHtml);
+
+    // 2. Generate Student Sheet (HTML) - The "Follower"
+    // Context is the Script we just generated so the sheet matches 1:1
+    const { html: sheetHtml, error: sheetError } = await generateAssessmentHTML(scriptHtml, 'student', ledger);
+    
+    if (sheetError || !sheetHtml) {
+        setAssessError("Failed to generate worksheet.");
+    } else {
+        setAssessmentSheet(sheetHtml);
+    }
+    setAssessLoading(false);
   };
 
-  const handlePrintText = (text: string) => {
+  const handlePrintHTML = (htmlContent: string) => {
     const win = window.open('', '_blank');
     if (win) {
-      // Improved Markdown parsing for professional document printing
-      let formattedText = text
-        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-        .replace(/^# (.*$)/gim, '<h1>$1</h1>')
-        .replace(/^## (.*$)/gim, '<h2>$1</h2>')
-        .replace(/^### (.*$)/gim, '<h3>$1</h3>')
-        .replace(/^\s*[\-\*]\s+(.*$)/gim, '<div class="list-item"><span class="bullet">•</span> $1</div>')
-        .replace(/\n\n/g, '<div class="paragraph-break"></div>')
-        .replace(/\n/g, '<br>');
-
-      const html = `
-        <html>
-        <head>
-          <title>The Academy Document</title>
-          <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-          <style>
-            @page { margin: 2cm; }
-            body { 
-                font-family: 'Lexend', system-ui, sans-serif; 
-                color: #0f172a; 
-                line-height: 1.7; 
-                max-width: 800px; 
-                margin: 0 auto; 
-                padding: 40px;
-                background: white;
-                -webkit-print-color-adjust: exact;
-            }
-            .header { 
-                border-bottom: 4px solid #0f172a; 
-                padding-bottom: 24px; 
-                margin-bottom: 40px; 
-                display: flex; 
-                justify-content: space-between; 
-                align-items: flex-end; 
-            }
-            .logo { font-weight: 900; font-size: 32px; display: flex; align-items: center; gap: 12px; }
-            .logo-icon { width: 42px; height: 42px; background: #0f172a; color: white; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
-            h1 { font-size: 28px; font-weight: 800; border-bottom: 2px solid #e2e8f0; margin-top: 40px; margin-bottom: 20px; }
-            h2 { font-size: 20px; font-weight: 700; background-color: #f1f5f9; padding: 12px 16px; border-radius: 8px; margin-top: 32px; border-left: 5px solid #6366f1; }
-            .list-item { margin-left: 8px; margin-bottom: 10px; padding-left: 28px; position: relative; }
-            .bullet { position: absolute; left: 0; color: #6366f1; font-weight: bold; }
-            @media print { body { padding: 0; } button { display: none; } }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <div class="logo"><div class="logo-icon">A</div>The Academy</div>
-            <div class="meta">OFFICIAL RECORD<br>${new Date().toLocaleDateString()}</div>
-          </div>
-          <div class="content">${formattedText}</div>
-          <script>window.onload = () => { setTimeout(() => { window.print(); window.close(); }, 800); };</script>
-        </body>
-        </html>
-      `;
-      win.document.write(html);
-      win.document.close();
+        win.document.write(htmlContent);
+        win.document.write(`<script>window.onload = function() { setTimeout(function(){ window.print(); window.close(); }, 500); }</script>`);
+        win.document.close();
     }
-  };
-
-  const formatPreviewText = (text: string) => {
-    let formatted = text;
-    formatted = formatted.replace(/^### (.*$)/gm, '<h3 class="text-xs font-bold uppercase tracking-wider text-indigo-500 mt-2 mb-1">$1</h3>');
-    formatted = formatted.replace(/^## (.*$)/gm, '<h2 class="text-sm font-bold text-slate-800 mt-3 mb-1">$1</h2>');
-    formatted = formatted.replace(/^# (.*$)/gm, '<h1 class="text-base font-bold text-slate-900 mt-4 mb-2 border-b pb-1">$1</h1>');
-    formatted = formatted.replace(/^\s*[\-\*]\s+(.*$)/gm, '<div class="flex items-start gap-2 mb-1 pl-1"><span class="text-indigo-400 font-bold">•</span><span>$1</span></div>');
-    formatted = formatted.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-    formatted = formatted.replace(/\n/g, '<br />');
-    return formatted;
   };
 
   const PillarCard = ({ title, pillarKey, status, icon: Icon, description, scale }: any) => {
@@ -494,22 +426,22 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
         {(assessmentSheet || assessmentScript || assessLoading || assessError) && (
             <div className="p-6 grid md:grid-cols-2 gap-6 bg-slate-50 dark:bg-slate-950/30">
                 {/* 1. Student Sheet */}
-                <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-[400px]">
+                <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-[500px]">
                     <div className="p-3 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/50">
                         <span className="text-xs font-bold uppercase text-slate-500 flex items-center gap-2">
                             <FileText size={14} /> Student Action Sheet
                         </span>
                         {assessmentSheet && (
-                            <button onClick={() => handlePrintText(assessmentSheet)} className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
+                            <button onClick={() => handlePrintHTML(assessmentSheet)} className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
                                 <Printer size={12} /> Print
                             </button>
                         )}
                     </div>
-                    <div className="flex-1 overflow-y-auto p-4 bg-white dark:bg-slate-900">
+                    <div className="flex-1 overflow-hidden bg-white">
                         {assessLoading ? (
                             <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-3">
                                 <Loader2 size={24} className="animate-spin text-indigo-300" />
-                                <span className="text-xs">Drafting Sheet (Gemini 3 Flash)...</span>
+                                <span className="text-xs">Drafting Worksheet...</span>
                             </div>
                         ) : assessError ? (
                             <div className="flex flex-col items-center justify-center h-full text-rose-400 gap-2">
@@ -517,27 +449,28 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
                                 <span className="text-xs font-bold">{assessError}</span>
                             </div>
                         ) : assessmentSheet ? (
-                            <div 
-                                className="text-xs leading-relaxed text-slate-800 dark:text-slate-300 space-y-2"
-                                dangerouslySetInnerHTML={{ __html: formatPreviewText(assessmentSheet) }}
+                            <iframe 
+                                srcDoc={assessmentSheet} 
+                                title="Student Sheet" 
+                                className="w-full h-full border-none"
                             />
                         ) : null}
                     </div>
                 </div>
 
                 {/* 2. Teacher Script */}
-                <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-[400px]">
+                <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-[500px]">
                     <div className="p-3 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/50">
                         <span className="text-xs font-bold uppercase text-slate-500 flex items-center gap-2">
                             <ScrollText size={14} /> Director's Script
                         </span>
                         {assessmentScript && (
-                            <button onClick={() => handlePrintText(assessmentScript)} className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
+                            <button onClick={() => handlePrintHTML(assessmentScript)} className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
                                 <Printer size={12} /> Print
                             </button>
                         )}
                     </div>
-                    <div className="flex-1 overflow-y-auto p-4 bg-white dark:bg-slate-900">
+                    <div className="flex-1 overflow-hidden bg-white">
                         {assessLoading ? (
                             <div className="flex flex-col items-center justify-center h-full text-slate-400 gap-3">
                                 <div className="space-y-2 w-3/4">
@@ -547,9 +480,10 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
                                 <span className="text-xs">Writing Script...</span>
                             </div>
                         ) : assessmentScript ? (
-                            <div 
-                                className="text-xs leading-relaxed text-slate-800 dark:text-slate-300 space-y-2"
-                                dangerouslySetInnerHTML={{ __html: formatPreviewText(assessmentScript) }}
+                            <iframe 
+                                srcDoc={assessmentScript} 
+                                title="Teacher Script" 
+                                className="w-full h-full border-none"
                             />
                         ) : null}
                     </div>

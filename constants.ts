@@ -5,9 +5,17 @@ export const INITIAL_LEDGER: StudentLedger = {
   studentName: "Mia",
   age: "5.x",
   phase: "Phase 1: Foundations",
-  faculty: {
+  heads: {
     stem: "Dad",
     humanities: "Mum"
+  },
+  faculty: {
+    maths: "Dad",
+    literacy: "Mum",
+    handwriting: "Mum",
+    science: "Dad",
+    spanish: "Mum",
+    portfolio: "Mum"
   },
   // Baseline Assumptions for Day 1
   symbolicFluency: "Static",        // Needs guiding hand, fist grip

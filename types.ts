@@ -28,10 +28,19 @@ export interface StudentLedger {
   studentName: string;
   age: string;
   phase: string;
-  // Faculty Assignments (Head of Dept)
+  // Faculty Definitions (The People)
+  heads: {
+    stem: string;       // e.g. "Dad"
+    humanities: string; // e.g. "Mum"
+  };
+  // Faculty Assignments (Specific Subject Mapping)
   faculty: {
-    stem: string;       // e.g. "Dad" (Maths, Science, Logic)
-    humanities: string; // e.g. "Mum" (Literacy, Spanish, Art)
+    maths: string;       
+    literacy: string;    
+    handwriting: string; 
+    science: string;     // Split from Rotation
+    spanish: string;     // Split from Rotation
+    portfolio: string;   
   };
   // The 4 Pillars of The Academy Rubric (Current Status)
   symbolicFluency: 'Static' | 'Developing' | 'Automatic';
@@ -72,7 +81,8 @@ export interface DailyScheduleEntry {
   maths?: LessonPlan;
   literacy?: LessonPlan;
   handwriting?: LessonPlan;
-  rotation?: LessonPlan;
+  science?: LessonPlan; // Distinct slot
+  spanish?: LessonPlan; // Distinct slot
   portfolio?: LessonPlan;
   fridayMeeting?: FridayMeeting;
 }

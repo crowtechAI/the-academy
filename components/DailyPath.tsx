@@ -1,7 +1,7 @@
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { DailyScheduleEntry, LessonPlan, StudentLedger, AttendanceStatus } from '../types';
-import { Calculator, BookOpen, PenTool, Globe, CheckCircle2, Play, ArrowRight, Mic, Thermometer, Plane, Stethoscope, Tv, Headphones, Briefcase, Map, Sunset, BatteryCharging } from 'lucide-react';
+import { Calculator, BookOpen, PenTool, Globe, CheckCircle2, Play, ArrowRight, Mic, Thermometer, Plane, Stethoscope, Tv, Headphones, Briefcase, Map, Sunset, BatteryCharging, User, Users, Image as ImageIcon, FlaskConical } from 'lucide-react';
 
 interface DailyPathProps {
   dayData: DailyScheduleEntry;
@@ -28,53 +28,71 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, ledger, onUpdateL
     setShowAttendanceMenu(false);
   };
 
-  const Block = ({ plan, type, icon: Icon, time }: { plan?: LessonPlan, type: string, icon: any, time: string }) => {
-    if (!plan) return null;
+  // --- LESSON GROUPING LOGIC ---
+  // Group lessons by assigned parent to create "Sessions"
+  const lessonSessions = useMemo(() => {
+      if (!dayData || dayData.isRestDay) return {};
 
-    const isComplete = ledger.progressData[`${dayData.date}-${type}`]?.length === plan.script.length; // Simple completion check
-    const isNext = !isComplete && (type === 'maths' || ledger.progressData[`${dayData.date}-maths`]); // Naive linear logic for visual pop
+      const subjects = [
+          { key: 'maths', label: 'Maths', icon: Calculator },
+          { key: 'literacy', label: 'Literacy', icon: BookOpen },
+          { key: 'handwriting', label: 'Handwriting', icon: PenTool },
+          { key: 'science', label: 'Science', icon: FlaskConical },
+          { key: 'spanish', label: 'Spanish', icon: Globe },
+          { key: 'portfolio', label: 'Portfolio', icon: ImageIcon }
+      ];
 
+      const grouped: Record<string, { subject: string, plan: LessonPlan, icon: any }[]> = {};
+
+      subjects.forEach(sub => {
+          const plan = dayData[sub.key as keyof DailyScheduleEntry] as LessonPlan | undefined;
+          if (plan) {
+              // Get assigned teacher from ledger, default based on common sense if missing
+              const assignedTeacher = ledger.faculty?.[sub.key as keyof typeof ledger.faculty] || "The Director";
+              
+              if (!grouped[assignedTeacher]) {
+                  grouped[assignedTeacher] = [];
+              }
+              grouped[assignedTeacher].push({
+                  subject: sub.key,
+                  plan: plan,
+                  icon: sub.icon
+              });
+          }
+      });
+
+      return grouped;
+  }, [dayData, ledger.faculty]);
+
+  // Card Component for individual lessons
+  const LessonCard: React.FC<{ plan: LessonPlan, type: string, icon: any, time: string }> = ({ plan, type, icon: Icon, time }) => {
+    const isComplete = ledger.progressData[`${dayData.date}-${type}`]?.length === plan.script.length; 
+    
     return (
       <button 
         onClick={() => onSelectLesson(plan, type)}
-        className={`w-full text-left relative group transition-all duration-300 h-full flex flex-col ${
-          isComplete ? 'opacity-70 grayscale' : 'opacity-100'
+        className={`w-full text-left relative group transition-all duration-300 flex items-center gap-4 p-4 rounded-xl border ${
+          isComplete 
+            ? 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 opacity-60' 
+            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm hover:border-indigo-300 hover:shadow-md'
         }`}
       >
-        {/* Connector Line - Hidden on Grid View */}
-        <div className="absolute left-6 top-12 bottom-[-24px] w-0.5 bg-slate-200 dark:bg-slate-800 z-0 group-last:hidden md:hidden"></div>
-
-        <div className="flex md:flex-col items-center md:items-start gap-5 relative z-10 py-4 md:py-0 md:h-full">
-          
-          {/* Status Icon */}
-          <div className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 border-4 transition-colors md:mb-4 ${
+        <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-2 transition-colors ${
             isComplete 
-              ? 'bg-emerald-500 border-emerald-100 text-white' 
-              : isNext 
-                ? 'bg-white dark:bg-slate-900 border-indigo-600 text-indigo-600 shadow-lg shadow-indigo-200 dark:shadow-none' 
-                : 'bg-slate-100 dark:bg-slate-800 border-slate-50 dark:border-slate-900 text-slate-400'
-          }`}>
-            {isComplete ? <CheckCircle2 size={24} /> : isNext ? <Play size={20} fill="currentColor" /> : <Icon size={20} />}
-          </div>
-
-          {/* Card Content */}
-          <div className={`flex-1 p-5 rounded-2xl border transition-all w-full md:h-full flex flex-col ${
-             isNext 
-               ? 'bg-white dark:bg-slate-900 border-indigo-200 dark:border-indigo-800 shadow-md transform md:scale-100 md:ring-2 md:ring-indigo-100 dark:md:ring-indigo-900' 
-               : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800'
-          }`}>
-            <div className="flex justify-between items-start mb-2">
-              <span className={`text-[10px] font-bold uppercase tracking-widest ${
-                isNext ? 'text-indigo-600' : 'text-slate-400'
-              }`}>{type} • {time}</span>
-              {isComplete && <span className="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">DONE</span>}
+              ? 'bg-emerald-100 border-emerald-200 text-emerald-600' 
+              : 'bg-indigo-50 border-indigo-100 text-indigo-600 dark:bg-slate-800 dark:border-slate-700 dark:text-indigo-400'
+        }`}>
+            {isComplete ? <CheckCircle2 size={20} /> : <Icon size={20} />}
+        </div>
+        
+        <div className="flex-1">
+            <div className="flex justify-between items-center mb-1">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{type} • {time}</span>
+                {!isComplete && <Play size={12} className="text-indigo-400" fill="currentColor" />}
             </div>
-            <h3 className={`text-lg font-bold leading-tight text-slate-900 dark:text-slate-100 mb-2 ${isComplete ? 'line-through text-slate-400' : ''}`}>
-              {plan.title}
-            </h3>
-            <p className="text-sm text-slate-500 line-clamp-2 mt-auto">{plan.objective}</p>
-          </div>
-
+            <h4 className={`text-sm font-bold text-slate-900 dark:text-white leading-tight ${isComplete ? 'line-through text-slate-500' : ''}`}>
+                {plan.title}
+            </h4>
         </div>
       </button>
     );
@@ -192,19 +210,19 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, ledger, onUpdateL
   }
 
   // ----------------------------------------------------------------------
-  // STANDARD VIEW
+  // STANDARD VIEW (BATCHED BY TEACHER)
   // ----------------------------------------------------------------------
 
   // Calculate Progress with "80% Rule" Logic
   const calculateDailyProgress = () => {
     if (!dayData || dayData.isRestDay) return 0;
     
-    const subjects = ['maths', 'literacy', 'handwriting', 'rotation', 'portfolio'] as const;
+    const subjects = ['maths', 'literacy', 'handwriting', 'science', 'spanish', 'portfolio'] as const;
     let total = 0;
     let completed = 0;
 
     subjects.forEach(sub => {
-      const plan = dayData[sub];
+      const plan = dayData[sub as keyof DailyScheduleEntry] as LessonPlan | undefined;
       if (plan) {
         total += plan.script.length;
         const key = `${dayData.date}-${sub}`;
@@ -216,7 +234,6 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, ledger, onUpdateL
   };
 
   const dailyPercentage = calculateDailyProgress();
-  // The "80% Win" Logic
   const isWinning = dailyPercentage >= 80;
 
   return (
@@ -256,21 +273,43 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, ledger, onUpdateL
           </div>
       </div>
 
-      {/* Lessons Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <Block plan={dayData.maths} type="maths" icon={Calculator} time="20m" />
-        <Block plan={dayData.literacy} type="literacy" icon={BookOpen} time="20m" />
-        <Block plan={dayData.handwriting} type="handwriting" icon={PenTool} time="10m" />
-        <Block plan={dayData.rotation} type="rotation" icon={Globe} time="15m" />
+      {/* SESSIONS (Grouped by Teacher) */}
+      <div className="space-y-8">
+          {Object.entries(lessonSessions).map(([teacher, sessionItems], idx) => {
+              const lessons = sessionItems as { subject: string, plan: LessonPlan, icon: any }[];
+              return (
+              <div key={idx} className="bg-slate-50 dark:bg-slate-950/30 rounded-2xl border border-slate-100 dark:border-slate-800 p-6">
+                  <div className="flex items-center gap-3 mb-4">
+                      <div className="bg-white dark:bg-slate-800 p-2 rounded-full shadow-sm">
+                          <User size={20} className="text-indigo-500" />
+                      </div>
+                      <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                          {teacher}'s Session
+                      </h3>
+                      <span className="text-xs font-bold text-slate-400 uppercase tracking-wider bg-white dark:bg-slate-900 px-2 py-1 rounded border border-slate-100 dark:border-slate-800">
+                          {lessons.length * 15} mins est.
+                      </span>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {lessons.map((lessonData, i) => (
+                          <LessonCard 
+                              key={i}
+                              plan={lessonData.plan} 
+                              type={lessonData.subject} 
+                              icon={lessonData.icon} 
+                              time={lessonData.plan.duration} 
+                          />
+                      ))}
+                  </div>
+              </div>
+          )})}
       </div>
 
-      {/* Friday Board Meeting Card */}
+      {/* Friday Board Meeting Card (Special Case) */}
       {dayData.fridayMeeting && (
         <div className="mt-4">
             <div className="relative group">
-                {/* Connector from previous item - mobile only */}
-                <div className="absolute left-6 -top-8 h-8 w-0.5 bg-slate-200 dark:bg-slate-800 z-0 md:hidden"></div>
-                
                 <button 
                     onClick={onLaunchAssessment}
                     className="w-full bg-slate-900 dark:bg-slate-800 rounded-3xl p-8 text-white shadow-xl relative overflow-hidden text-left border border-slate-700 active:scale-[0.98] transition-all group"

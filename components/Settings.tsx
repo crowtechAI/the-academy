@@ -1,7 +1,7 @@
 
 import React, { useRef } from 'react';
 import { StudentLedger } from '../types';
-import { User, GraduationCap, Save, Download, Upload, FileJson, Users } from 'lucide-react';
+import { User, GraduationCap, Save, Download, Upload, FileJson, Users, Calculator, BookOpen, PenTool, Globe, Image as ImageIcon, FlaskConical } from 'lucide-react';
 
 interface SettingsProps {
   ledger: StudentLedger;
@@ -11,6 +11,10 @@ interface SettingsProps {
 export const SettingsView: React.FC<SettingsProps> = ({ ledger, onUpdate }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   
+  // Default values if migrating from old data
+  const headStem = ledger.heads?.stem || "Dad";
+  const headHumanities = ledger.heads?.humanities || "Mum";
+
   const handleChange = (key: keyof StudentLedger, value: string) => {
     onUpdate({
         ...ledger,
@@ -18,12 +22,22 @@ export const SettingsView: React.FC<SettingsProps> = ({ ledger, onUpdate }) => {
     });
   };
 
-  const handleFacultyChange = (role: 'stem' | 'humanities', name: string) => {
+  const handleHeadChange = (head: keyof StudentLedger['heads'], value: string) => {
+      onUpdate({
+          ...ledger,
+          heads: {
+              ...ledger.heads,
+              [head]: value
+          }
+      });
+  };
+
+  const handleFacultyChange = (subject: keyof StudentLedger['faculty'], name: string) => {
     onUpdate({
         ...ledger,
         faculty: {
             ...ledger.faculty,
-            [role]: name
+            [subject]: name
         }
     });
   };
@@ -98,36 +112,153 @@ export const SettingsView: React.FC<SettingsProps> = ({ ledger, onUpdate }) => {
             </div>
         </div>
 
-        {/* FACULTY ASSIGNMENT SECTION (NEW) */}
+        {/* FACULTY DEFINITIONS */}
         <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
             <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
-                <Users size={20} className="text-amber-500" /> The Faculty
+                <Users size={20} className="text-amber-500" /> The Board
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
-                Assign a specific parent to each domain. This prevents confusion and establishes consistent "Head of Department" standards for the child.
+                Define the Academy's leadership. You will assign them to subjects below.
             </p>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-2 gap-4 mb-6">
                 <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Head of STEM</label>
-                    <p className="text-[10px] text-slate-400 mb-2">Responsible for: Maths, Science, Logic, Building.</p>
+                    <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Head of STEM</label>
                     <input 
                         type="text" 
-                        value={ledger.faculty?.stem || "Dad"}
-                        onChange={(e) => handleFacultyChange('stem', e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        value={headStem}
+                        onChange={(e) => handleHeadChange('stem', e.target.value)}
+                        className="w-full bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800 rounded-xl px-4 py-3 font-bold text-indigo-900 dark:text-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        placeholder="e.g. Dad"
                     />
                 </div>
-
                 <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Head of Humanities</label>
-                    <p className="text-[10px] text-slate-400 mb-2">Responsible for: Literacy, Handwriting, Spanish, Art.</p>
+                    <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Head of Humanities</label>
                     <input 
                         type="text" 
-                        value={ledger.faculty?.humanities || "Mum"}
-                        onChange={(e) => handleFacultyChange('humanities', e.target.value)}
-                        className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        value={headHumanities}
+                        onChange={(e) => handleHeadChange('humanities', e.target.value)}
+                        className="w-full bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800 rounded-xl px-4 py-3 font-bold text-emerald-900 dark:text-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        placeholder="e.g. Mum"
                     />
+                </div>
+            </div>
+
+            <div className="h-px bg-slate-100 dark:bg-slate-800 mb-6"></div>
+
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
+                Subject Allocation
+            </h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
+                Select which Head leads which subject to enable batched scheduling.
+            </p>
+            
+            <div className="space-y-4">
+                {/* Maths */}
+                <div className="flex items-center gap-4 bg-slate-50 dark:bg-slate-950/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                    <div className="bg-indigo-100 dark:bg-indigo-900/30 p-2 rounded-lg text-indigo-600 dark:text-indigo-400 shrink-0">
+                        <Calculator size={20} />
+                    </div>
+                    <div className="flex-1">
+                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Mathematics</label>
+                        <select 
+                            value={ledger.faculty?.maths}
+                            onChange={(e) => handleFacultyChange('maths', e.target.value)}
+                            className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        >
+                            <option value={headStem}>{headStem}</option>
+                            <option value={headHumanities}>{headHumanities}</option>
+                        </select>
+                    </div>
+                </div>
+
+                {/* Literacy */}
+                <div className="flex items-center gap-4 bg-slate-50 dark:bg-slate-950/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                    <div className="bg-emerald-100 dark:bg-emerald-900/30 p-2 rounded-lg text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <BookOpen size={20} />
+                    </div>
+                    <div className="flex-1">
+                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Literacy (Phonics)</label>
+                        <select 
+                            value={ledger.faculty?.literacy}
+                            onChange={(e) => handleFacultyChange('literacy', e.target.value)}
+                            className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        >
+                            <option value={headStem}>{headStem}</option>
+                            <option value={headHumanities}>{headHumanities}</option>
+                        </select>
+                    </div>
+                </div>
+
+                {/* Handwriting */}
+                <div className="flex items-center gap-4 bg-slate-50 dark:bg-slate-950/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                    <div className="bg-amber-100 dark:bg-amber-900/30 p-2 rounded-lg text-amber-600 dark:text-amber-400 shrink-0">
+                        <PenTool size={20} />
+                    </div>
+                    <div className="flex-1">
+                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Handwriting</label>
+                        <select 
+                            value={ledger.faculty?.handwriting}
+                            onChange={(e) => handleFacultyChange('handwriting', e.target.value)}
+                            className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        >
+                            <option value={headStem}>{headStem}</option>
+                            <option value={headHumanities}>{headHumanities}</option>
+                        </select>
+                    </div>
+                </div>
+
+                {/* Science */}
+                <div className="flex items-center gap-4 bg-slate-50 dark:bg-slate-950/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                    <div className="bg-cyan-100 dark:bg-cyan-900/30 p-2 rounded-lg text-cyan-600 dark:text-cyan-400 shrink-0">
+                        <FlaskConical size={20} />
+                    </div>
+                    <div className="flex-1">
+                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Science</label>
+                        <select 
+                            value={ledger.faculty?.science}
+                            onChange={(e) => handleFacultyChange('science', e.target.value)}
+                            className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                        >
+                            <option value={headStem}>{headStem}</option>
+                            <option value={headHumanities}>{headHumanities}</option>
+                        </select>
+                    </div>
+                </div>
+
+                {/* Spanish */}
+                <div className="flex items-center gap-4 bg-slate-50 dark:bg-slate-950/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                    <div className="bg-rose-100 dark:bg-rose-900/30 p-2 rounded-lg text-rose-600 dark:text-rose-400 shrink-0">
+                        <Globe size={20} />
+                    </div>
+                    <div className="flex-1">
+                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Spanish (Language)</label>
+                        <select 
+                            value={ledger.faculty?.spanish}
+                            onChange={(e) => handleFacultyChange('spanish', e.target.value)}
+                            className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
+                        >
+                            <option value={headStem}>{headStem}</option>
+                            <option value={headHumanities}>{headHumanities}</option>
+                        </select>
+                    </div>
+                </div>
+
+                {/* Portfolio */}
+                <div className="flex items-center gap-4 bg-slate-50 dark:bg-slate-950/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
+                    <div className="bg-purple-100 dark:bg-purple-900/30 p-2 rounded-lg text-purple-600 dark:text-purple-400 shrink-0">
+                        <ImageIcon size={20} />
+                    </div>
+                    <div className="flex-1">
+                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Portfolio (Journaling)</label>
+                        <select 
+                            value={ledger.faculty?.portfolio}
+                            onChange={(e) => handleFacultyChange('portfolio', e.target.value)}
+                            className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                        >
+                            <option value={headStem}>{headStem}</option>
+                            <option value={headHumanities}>{headHumanities}</option>
+                        </select>
+                    </div>
                 </div>
             </div>
         </div>

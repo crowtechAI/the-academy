@@ -7,7 +7,7 @@ import { TeacherTrainingModal } from './TeacherTrainingModal';
 import { 
   Calendar, ChevronLeft, ChevronRight, BookOpen, Calculator, Globe, 
   PenTool, CheckCircle, Clock, Mic, MessageSquare, X, Printer, 
-  Sparkles, PlayCircle, CheckSquare, Square, ArrowRight, Volume2, Loader2, Download, AlertTriangle, RefreshCw, Tent, Flame, GraduationCap, UserCog, Lightbulb, FileText, Image as ImageIcon
+  Sparkles, PlayCircle, CheckSquare, Square, ArrowRight, Volume2, Loader2, Download, AlertTriangle, RefreshCw, Tent, Flame, GraduationCap, UserCog, Lightbulb, FileText, Image as ImageIcon, FlaskConical
 } from 'lucide-react';
 
 interface WeeklyBeatProps {
@@ -161,7 +161,7 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
             <div class="day-section" style="margin-bottom: 40px; page-break-inside: avoid;">
                 <h2 style="border-bottom: 2px solid #ccc; padding-bottom: 5px;">${day.day} (${day.date})</h2>
                 ${day.isRestDay ? '<p>Rest Day</p>' : ''}
-                ${['maths', 'literacy', 'handwriting', 'rotation', 'portfolio'].map(subject => {
+                ${['maths', 'literacy', 'handwriting', 'science', 'spanish', 'portfolio'].map(subject => {
                     const plan = day[subject as keyof DailyScheduleEntry] as LessonPlan | undefined;
                     if (!plan) return '';
                     return `
@@ -207,12 +207,12 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
   const calculateDailyProgress = () => {
     if (!currentDay || currentDay.isRestDay) return 0;
     
-    const subjects = ['maths', 'literacy', 'handwriting', 'rotation', 'portfolio'] as const;
+    const subjects = ['maths', 'literacy', 'handwriting', 'science', 'spanish', 'portfolio'] as const;
     let total = 0;
     let completed = 0;
 
     subjects.forEach(sub => {
-      const plan = currentDay[sub];
+      const plan = currentDay[sub as keyof DailyScheduleEntry] as LessonPlan | undefined;
       if (plan) {
         total += plan.script.length;
         const key = `${currentDay.date}-${sub}`;
@@ -356,7 +356,13 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
             border: 'border-amber-100 dark:border-amber-900', 
             icon: <PenTool /> 
         };
-        case 'rotation': return { 
+        case 'science': return { 
+            bg: 'bg-cyan-50 dark:bg-cyan-950/30', 
+            text: 'text-cyan-700 dark:text-cyan-300', 
+            border: 'border-cyan-100 dark:border-cyan-900', 
+            icon: <FlaskConical /> 
+        };
+        case 'spanish': return { 
             bg: 'bg-rose-50 dark:bg-rose-950/30', 
             text: 'text-rose-700 dark:text-rose-300', 
             border: 'border-rose-100 dark:border-rose-900', 
@@ -378,7 +384,7 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
     };
 
     const theme = getTheme();
-    const subjectLabel = type === 'rotation' ? 'Enrichment' : type.charAt(0).toUpperCase() + type.slice(1);
+    const subjectLabel = type.charAt(0).toUpperCase() + type.slice(1);
     
     // BOOTCAMP CARD OVERRIDE
     // If it's bootcamp, we apply a subtle visual indicator to the cards too
@@ -574,7 +580,7 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
                    <div className="mb-4 text-xs text-amber-800/60 dark:text-amber-300/60 font-medium px-1">
                       {activeLesson.type === 'maths' && "Generating Singapore Maths compatible resources (Ten-frames, Bonds)."}
                       {(activeLesson.type === 'literacy' || activeLesson.type === 'handwriting') && "Generating Orton-Gillingham compatible resources (Hollow letters, Phonics)."}
-                      {activeLesson.type === 'rotation' && "Creating enrichment materials (Science diagrams, Spanish flashcards)."}
+                      {(activeLesson.type === 'science' || activeLesson.type === 'spanish') && "Creating enrichment materials (Science diagrams, Spanish flashcards)."}
                    </div>
 
                    {genError && (
@@ -826,7 +832,8 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
                 <SubjectCard plan={currentDay.maths} type="maths" />
                 <SubjectCard plan={currentDay.literacy} type="literacy" />
                 <SubjectCard plan={currentDay.handwriting} type="handwriting" />
-                <SubjectCard plan={currentDay.rotation} type="rotation" />
+                <SubjectCard plan={currentDay.science} type="science" />
+                <SubjectCard plan={currentDay.spanish} type="spanish" />
                 <SubjectCard plan={currentDay.portfolio} type="portfolio" />
               </div>
             </div>

@@ -25,12 +25,21 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
   const currentProgress = ledger.progressData[progressKey] || [];
   
   // Determine Instructor based on Subject (Dad=STEM, Mum=Humanities)
-  // Default fallback if not set in ledger is Dad for Maths, Mum for Literacy
+  // UPDATED: Now uses specific granular assignment from ledger.faculty
   const getInstructor = () => {
-      const faculty = ledger.faculty || { stem: "Dad", humanities: "Mum" };
-      if (['maths', 'science'].includes(type)) return faculty.stem;
-      if (['literacy', 'handwriting', 'spanish', 'rotation'].includes(type)) return faculty.humanities;
-      return "The Director"; // Fallback
+      const faculty = ledger.faculty;
+      // Safety check if faculty object is missing (migration)
+      if (!faculty) return "The Director";
+
+      // Match type to key
+      if (type === 'maths') return faculty.maths;
+      if (type === 'literacy') return faculty.literacy;
+      if (type === 'handwriting') return faculty.handwriting;
+      if (type === 'science') return faculty.science;
+      if (type === 'spanish') return faculty.spanish;
+      if (type === 'portfolio') return faculty.portfolio;
+      
+      return "The Director"; 
   };
   const instructor = getInstructor();
 

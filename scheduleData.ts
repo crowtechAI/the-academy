@@ -42,7 +42,7 @@ const WEEK_1_TEMPLATE: any[] = [
       ],
       parentTip: "Handwriting is not art; it is mechanics. We use the 'Clock Face' analogy (2 o'clock, 10 o'clock) to help them orient their circle. If she starts at the bottom, stop her immediately. Bad habits are hard to break later."
     },
-    rotation: {
+    spanish: {
       title: "Spanish: Greetings", duration: "15 min",
       objective: "Learn Hola and Adiós.",
       pronunciation: ["Hola", "Adiós"],
@@ -100,7 +100,7 @@ const WEEK_1_TEMPLATE: any[] = [
         "Circle the best one together. Discuss WHY it is the best (e.g., 'Look, it sits right on the line')."
       ]
     },
-    rotation: {
+    science: {
       title: "Science: Plants", duration: "15 min",
       objective: "What is a plant? Hypothesis model.",
       script: [
@@ -158,7 +158,7 @@ const WEEK_1_TEMPLATE: any[] = [
         "Remind: 'Letters are heavy. They sit on the ground (baseline).'"
       ]
     },
-    rotation: {
+    spanish: {
       title: "Spanish: Names", duration: "15 min",
       objective: "Me llamo Mia.",
       pronunciation: ["Me llamo Mia"],
@@ -219,7 +219,7 @@ const WEEK_1_TEMPLATE: any[] = [
         "Focus on the 'connector' (spacing). The letters should be close but not touching."
       ]
     },
-    rotation: {
+    science: {
       title: "Science: Roots", duration: "15 min",
       objective: "Observe tree roots.",
       script: [
