@@ -7,7 +7,7 @@ import { TeacherTrainingModal } from './TeacherTrainingModal';
 import { 
   Calendar, ChevronLeft, ChevronRight, BookOpen, Calculator, Globe, 
   PenTool, CheckCircle, Clock, Mic, MessageSquare, X, Printer, 
-  Sparkles, PlayCircle, CheckSquare, Square, ArrowRight, Volume2, Loader2, Download, AlertTriangle, RefreshCw, Tent, Flame, GraduationCap, UserCog, Lightbulb, FileText, Image as ImageIcon, FlaskConical
+  Sparkles, PlayCircle, CheckSquare, Square, ArrowRight, Volume2, Loader2, Download, AlertTriangle, RefreshCw, Tent, Flame, GraduationCap, UserCog, Lightbulb, FileText, Image as ImageIcon, FlaskConical, Palette
 } from 'lucide-react';
 
 interface WeeklyBeatProps {
@@ -38,6 +38,9 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
   const [generatedResource, setGeneratedResource] = useState<string | null>(null); // Image URL
   const [generatedHTML, setGeneratedHTML] = useState<string | null>(null); // HTML String
   const [genError, setGenError] = useState<string | null>(null);
+  
+  // Creative Studio State
+  const [customTheme, setCustomTheme] = useState<string>("");
   
   // Parent Help AI State
   const [aiTipLoading, setAiTipLoading] = useState(false);
@@ -110,6 +113,7 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
     setGeneratedHTML(null);
     setGenError(null);
     setAiTip(null);
+    setCustomTheme(""); // Reset theme on new lesson
   };
 
   // PERSISTENT TOGGLE STEP
@@ -311,19 +315,47 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
     // Inject curriculum context based on lesson type
     const subject = activeLesson?.type || 'enrichment';
     
+    // INTEGRATE CUSTOM THEME IF PROVIDED
+    let finalTopic = topic;
+    if (customTheme.trim() !== "") {
+        finalTopic = `${topic} represented by or featuring ${customTheme}`;
+    }
+    
     if (type === 'worksheet') {
         // Use New HTML Generator
-        const { html, error } = await generateWorksheetHTML(topic, subject);
+        const { html, error } = await generateWorksheetHTML(finalTopic, subject);
         if (error) setGenError(error);
         else setGeneratedHTML(html);
     } else {
         // Use Image Generator (for Coloring Pages)
-        const { imageUrl, error } = await generateLearningResource(topic, type, subject);
+        const { imageUrl, error } = await generateLearningResource(finalTopic, type, subject);
         if (error) setGenError(error);
         else setGeneratedResource(imageUrl);
     }
     
     setGenerating(false);
+  };
+
+  // NEW HELPER: Scale HTML for Preview
+  const getScaledHTML = (html: string) => {
+    // Inject styles to scale the body down to fit the preview window
+    // 0.55 scale fits a 210mm wide A4 page (~793px) into roughly 440px
+    return html.replace('</head>', `
+    <style>
+        body { 
+            transform: scale(0.55); 
+            transform-origin: top left; 
+            width: 181%; /* Compensate for scale (1 / 0.55) */
+            height: 181%; 
+            overflow-x: hidden;
+            background-color: #f8fafc;
+        }
+        .a4-page {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+            margin: 20px auto !important;
+        }
+    </style>
+    </head>`);
   };
 
   const SubjectCard = ({ plan, type }: { plan?: LessonPlan, type: string }) => {
@@ -583,6 +615,18 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
                       {(activeLesson.type === 'science' || activeLesson.type === 'spanish') && "Creating enrichment materials (Science diagrams, Spanish flashcards)."}
                    </div>
 
+                   {/* CREATIVE STUDIO INPUT */}
+                   <div className="mb-4 bg-white dark:bg-slate-900 p-2 rounded-xl border border-amber-200 dark:border-amber-800/50 flex items-center gap-2 shadow-sm">
+                       <Palette size={16} className="text-amber-500 ml-2 shrink-0" />
+                       <input 
+                          type="text" 
+                          placeholder="Creative Theme (e.g. Unicorns, Space, Bluey)..." 
+                          value={customTheme}
+                          onChange={(e) => setCustomTheme(e.target.value)}
+                          className="w-full text-sm p-1 bg-transparent border-none focus:outline-none placeholder:text-slate-400 text-slate-800 dark:text-slate-200"
+                       />
+                   </div>
+
                    {genError && (
                       <div className="bg-rose-100 dark:bg-rose-900/30 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 p-3 rounded-lg text-xs font-bold mb-4 flex items-center gap-2">
                           <AlertTriangle size={16} />
@@ -608,7 +652,9 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
                           className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-800 hover:border-amber-400 hover:shadow-md text-amber-800 dark:text-amber-200 transition-all font-semibold disabled:opacity-50 h-24"
                         >
                           {generating ? <Sparkles className="animate-spin text-amber-500" /> : <ImageIcon size={24} className="text-amber-500" />}
-                          <span className="text-sm">Create Coloring Page</span>
+                          <span className="text-sm">
+                            {customTheme ? `Create ${customTheme} Page` : "Create Coloring Page"}
+                          </span>
                           <span className="text-[10px] opacity-70">Best for Art & Science</span>
                         </button>
                      </div>
@@ -622,9 +668,9 @@ export const WeeklyBeat: React.FC<WeeklyBeatProps> = ({
                         )}
                         
                         {generatedHTML && (
-                             <div className="bg-white rounded-xl border border-amber-200 shadow-sm overflow-hidden h-[400px] w-full">
+                             <div className="bg-slate-100 rounded-xl border border-amber-200 shadow-sm overflow-hidden h-[400px] w-full flex justify-center">
                                 <iframe 
-                                    srcDoc={generatedHTML} 
+                                    srcDoc={getScaledHTML(generatedHTML)} 
                                     title="Worksheet Preview" 
                                     className="w-full h-full border-none"
                                 />

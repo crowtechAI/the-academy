@@ -5,7 +5,8 @@ export enum Tab {
   COACH = 'COACH',
   PORTFOLIO = 'PORTFOLIO',
   PROCUREMENT = 'PROCUREMENT',
-  RECORDS = 'RECORDS'
+  RECORDS = 'RECORDS',
+  STUDIO = 'STUDIO'
 }
 
 export type AttendanceStatus = 'Present' | 'Sick' | 'Holiday' | 'Emergency' | 'Life Learning';

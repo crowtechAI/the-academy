@@ -8,10 +8,11 @@ import { SettingsView } from './components/Settings'; // New Settings Component
 import { Portfolio } from './components/Portfolio'; // Evidence & Grading
 import { Procurement } from './components/Procurement'; // Logistics
 import { OfficialRecords } from './components/OfficialRecords'; // NEW COMPONENT
+import { CreativeStudio } from './components/CreativeStudio'; // NEW COMPONENT
 import { StudentLedger, DailyScheduleEntry, LessonPlan, Tab } from './types';
 import { INITIAL_LEDGER } from './constants';
 import { getScheduleForWeek } from './scheduleData';
-import { Map, Settings, Moon, Sun, Loader2, Home, GraduationCap, FolderOpen, Menu, LogOut, LayoutDashboard, Package, FileText } from 'lucide-react';
+import { Map, Settings, Moon, Sun, Loader2, Home, GraduationCap, FolderOpen, Menu, LogOut, LayoutDashboard, Package, FileText, Palette } from 'lucide-react';
 
 const App: React.FC = () => {
   // STATE
@@ -24,7 +25,7 @@ const App: React.FC = () => {
   });
 
   // NAVIGATION STATE
-  const [view, setView] = useState<'home' | 'map' | 'coach' | 'portfolio' | 'procurement' | 'records' | 'settings'>('home');
+  const [view, setView] = useState<'home' | 'map' | 'coach' | 'portfolio' | 'procurement' | 'records' | 'settings' | 'studio'>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
   // Persist Ledger
@@ -129,6 +130,7 @@ const App: React.FC = () => {
              <NavItem id="home" icon={Home} label="Today's Path" />
              <NavItem id="map" icon={Map} label="The Roadmap" />
              <NavItem id="coach" icon={GraduationCap} label="The Director" />
+             <NavItem id="studio" icon={Palette} label="Creative Studio" />
              <NavItem id="portfolio" icon={FolderOpen} label="Evidence Locker" />
              <NavItem id="records" icon={FileText} label="Official Records" />
              <NavItem id="procurement" icon={Package} label="Logistics" />
@@ -158,6 +160,7 @@ const App: React.FC = () => {
                         {view === 'records' && "Compliance & Transcripts"}
                         {view === 'procurement' && "Supply Chain"}
                         {view === 'settings' && "Configuration"}
+                        {view === 'studio' && "Art & Activities"}
                     </div>
                     <h1 className="text-2xl md:text-3xl font-bold tracking-tight animate-in fade-in duration-300 key={view}">
                         {view === 'home' && new Date(currentDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
@@ -167,6 +170,7 @@ const App: React.FC = () => {
                         {view === 'records' && "Official Records"}
                         {view === 'procurement' && "Procurement & Logistics"}
                         {view === 'settings' && "Device Sync & Settings"}
+                        {view === 'studio' && "Mia's Creative Studio"}
                     </h1>
                 </div>
 
@@ -234,9 +238,10 @@ const App: React.FC = () => {
                     {view === 'procurement' && (
                         <Procurement ledger={ledger} onUpdateLedger={updateLedger} currentDate={currentDate} />
                     )}
+                    {view === 'studio' && (
+                        <CreativeStudio />
+                    )}
                     {view === 'settings' && (
-                        // SettingsView receives setLedger directly for imports, but we can pass updateLedger for text changes
-                        // Actually, imports should probably overwrite everything including timestamp
                         <SettingsView ledger={ledger} onUpdate={(l) => setLedger(l)} />
                     )}
                 </div>
@@ -258,6 +263,13 @@ const App: React.FC = () => {
                 <div className="px-4 py-2 text-xs font-bold text-slate-400 uppercase tracking-widest border-b border-slate-100 dark:border-slate-800 mb-1">
                     Management
                 </div>
+                <button 
+                    onClick={() => { setView('studio'); setMobileMenuOpen(false); }}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${view === 'studio' ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                >
+                    <Palette size={20} />
+                    <span className="font-bold text-sm">Creative Studio</span>
+                </button>
                 <button 
                     onClick={() => { setView('records'); setMobileMenuOpen(false); }}
                     className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${view === 'records' ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
@@ -320,7 +332,7 @@ const App: React.FC = () => {
 
            <button 
              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-             className={`p-2 flex flex-col items-center gap-1 transition-colors rounded-xl ${mobileMenuOpen || ['records', 'procurement', 'settings'].includes(view) ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'hover:text-slate-600 dark:hover:text-slate-200'}`}
+             className={`p-2 flex flex-col items-center gap-1 transition-colors rounded-xl ${mobileMenuOpen || ['records', 'procurement', 'settings', 'studio'].includes(view) ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'hover:text-slate-600 dark:hover:text-slate-200'}`}
            >
              <Menu size={20} />
              <span className="text-[10px] font-bold">Menu</span>

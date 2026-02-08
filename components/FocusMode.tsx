@@ -141,6 +141,28 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
 
   const isLastStep = step === lesson.script.length - 1;
 
+  // NEW HELPER: Scale HTML for Preview
+  const getScaledHTML = (html: string) => {
+    // Inject styles to scale the body down to fit the preview window
+    // 0.55 scale fits a 210mm wide A4 page (~793px) into roughly 440px
+    return html.replace('</head>', `
+    <style>
+        body { 
+            transform: scale(0.55); 
+            transform-origin: top left; 
+            width: 181%; /* Compensate for scale (1 / 0.55) */
+            height: 181%; 
+            overflow-x: hidden;
+            background-color: #f8fafc;
+        }
+        .a4-page {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+            margin: 20px auto !important;
+        }
+    </style>
+    </head>`);
+  };
+
   return (
     <div className="fixed inset-0 bg-white dark:bg-slate-950 z-50 flex flex-col">
       
@@ -223,11 +245,13 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
                 
                 {resource && <img src={resource} alt="Generated" className="w-full" />}
                 {generatedHTML && (
-                     <iframe 
-                        srcDoc={generatedHTML} 
-                        title="Worksheet" 
-                        className="w-full h-[500px] border-none bg-white"
-                     />
+                     <div className="bg-slate-100 h-[500px] w-full flex justify-center overflow-hidden relative">
+                         <iframe 
+                            srcDoc={getScaledHTML(generatedHTML)} 
+                            title="Worksheet" 
+                            className="w-full h-full border-none"
+                         />
+                     </div>
                 )}
             </div>
         )}

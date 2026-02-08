@@ -1,7 +1,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { DailyScheduleEntry, LessonPlan, StudentLedger, AttendanceStatus } from '../types';
-import { Calculator, BookOpen, PenTool, Globe, CheckCircle2, Play, ArrowRight, Mic, Thermometer, Plane, Stethoscope, Tv, Headphones, Briefcase, Map, Sunset, BatteryCharging, User, Users, Image as ImageIcon, FlaskConical } from 'lucide-react';
+import { Calculator, BookOpen, PenTool, Globe, CheckCircle2, Play, ArrowRight, Mic, Thermometer, Plane, Stethoscope, Tv, Headphones, Briefcase, Map, Sunset, BatteryCharging, User, Users, Image as ImageIcon, FlaskConical, Coffee, Timer } from 'lucide-react';
 
 interface DailyPathProps {
   dayData: DailyScheduleEntry;
@@ -10,6 +10,15 @@ interface DailyPathProps {
   onSelectLesson: (plan: LessonPlan, type: string) => void;
   onLaunchAssessment?: () => void;
 }
+
+const SUBJECT_ICONS: Record<string, any> = {
+    maths: Calculator,
+    literacy: BookOpen,
+    handwriting: PenTool,
+    science: FlaskConical,
+    spanish: Globe,
+    portfolio: ImageIcon
+};
 
 export const DailyPath: React.FC<DailyPathProps> = ({ dayData, ledger, onUpdateLedger, onSelectLesson, onLaunchAssessment }) => {
   
@@ -28,40 +37,65 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, ledger, onUpdateL
     setShowAttendanceMenu(false);
   };
 
-  // --- LESSON GROUPING LOGIC ---
-  // Group lessons by assigned parent to create "Sessions"
-  const lessonSessions = useMemo(() => {
-      if (!dayData || dayData.isRestDay) return {};
+  // --- LESSON SEQUENCING LOGIC (THE BREAK PROTOCOL) ---
+  // Groups lessons chronologically and inserts BREAKS and BATON PASSES.
+  const scheduleSequence = useMemo(() => {
+      if (!dayData || dayData.isRestDay) return [];
 
-      const subjects = [
-          { key: 'maths', label: 'Maths', icon: Calculator },
-          { key: 'literacy', label: 'Literacy', icon: BookOpen },
-          { key: 'handwriting', label: 'Handwriting', icon: PenTool },
-          { key: 'science', label: 'Science', icon: FlaskConical },
-          { key: 'spanish', label: 'Spanish', icon: Globe },
-          { key: 'portfolio', label: 'Portfolio', icon: ImageIcon }
-      ];
+      const sequence: any[] = [];
+      // The Mandated Sequence: Block 1 (Hard) -> BREAK -> Block 2 (Soft/Creative)
+      const order = ['maths', 'literacy', 'BREAK', 'handwriting', 'science', 'spanish', 'portfolio'];
+      
+      let currentSession: { teacher: string, lessons: any[], duration: number } | null = null;
 
-      const grouped: Record<string, { subject: string, plan: LessonPlan, icon: any }[]> = {};
-
-      subjects.forEach(sub => {
-          const plan = dayData[sub.key as keyof DailyScheduleEntry] as LessonPlan | undefined;
-          if (plan) {
-              // Get assigned teacher from ledger, default based on common sense if missing
-              const assignedTeacher = ledger.faculty?.[sub.key as keyof typeof ledger.faculty] || "The Director";
-              
-              if (!grouped[assignedTeacher]) {
-                  grouped[assignedTeacher] = [];
+      order.forEach(key => {
+          if (key === 'BREAK') {
+              // If we have an active session, close it first
+              if (currentSession) {
+                  sequence.push({ type: 'session', ...currentSession });
+                  currentSession = null;
               }
-              grouped[assignedTeacher].push({
-                  subject: sub.key,
-                  plan: plan,
-                  icon: sub.icon
-              });
+              // Only insert break if we have already scheduled something (don't start day with break)
+              if (sequence.length > 0) {
+                   sequence.push({ type: 'break' });
+              }
+              return;
+          }
+
+          const plan = dayData[key as keyof DailyScheduleEntry] as LessonPlan | undefined;
+          if (!plan) return;
+
+          const teacher = ledger.faculty?.[key as keyof typeof ledger.faculty] || "The Director";
+          const durationInt = parseInt(plan.duration) || 15;
+
+          if (currentSession && currentSession.teacher === teacher) {
+              // Same teacher, append to session
+              currentSession.lessons.push({ subject: key, plan, icon: SUBJECT_ICONS[key] });
+              currentSession.duration += durationInt;
+          } else {
+              // Different teacher, close old session and start new one
+              if (currentSession) {
+                  sequence.push({ type: 'session', ...currentSession });
+              }
+              currentSession = { 
+                  teacher, 
+                  lessons: [{ subject: key, plan, icon: SUBJECT_ICONS[key] }], 
+                  duration: durationInt 
+              };
           }
       });
 
-      return grouped;
+      // Push final session
+      if (currentSession) {
+          sequence.push({ type: 'session', ...currentSession });
+      }
+
+      // Cleanup: Remove break if it's the last item (e.g. no Block 2 lessons)
+      if (sequence.length > 0 && sequence[sequence.length - 1].type === 'break') {
+          sequence.pop();
+      }
+
+      return sequence;
   }, [dayData, ledger.faculty]);
 
   // Card Component for individual lessons
@@ -210,7 +244,7 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, ledger, onUpdateL
   }
 
   // ----------------------------------------------------------------------
-  // STANDARD VIEW (BATCHED BY TEACHER)
+  // STANDARD VIEW (SEQUENCED BY THE PROTOCOL)
   // ----------------------------------------------------------------------
 
   // Calculate Progress with "80% Rule" Logic
@@ -273,37 +307,76 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, ledger, onUpdateL
           </div>
       </div>
 
-      {/* SESSIONS (Grouped by Teacher) */}
+      {/* SCHEDULE SEQUENCE (With Breaks and Baton Passes) */}
       <div className="space-y-8">
-          {Object.entries(lessonSessions).map(([teacher, sessionItems], idx) => {
-              const lessons = sessionItems as { subject: string, plan: LessonPlan, icon: any }[];
-              return (
-              <div key={idx} className="bg-slate-50 dark:bg-slate-950/30 rounded-2xl border border-slate-100 dark:border-slate-800 p-6">
-                  <div className="flex items-center gap-3 mb-4">
-                      <div className="bg-white dark:bg-slate-800 p-2 rounded-full shadow-sm">
-                          <User size={20} className="text-indigo-500" />
+          {scheduleSequence.map((item, idx) => {
+              
+              // 1. RENDER BREAK CARD
+              if (item.type === 'break') {
+                  return (
+                      <div key={`break-${idx}`} className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-2xl p-6 flex items-center justify-between relative overflow-hidden shadow-sm">
+                          <div className="flex items-center gap-4 relative z-10">
+                              <div className="bg-amber-100 dark:bg-amber-800 p-3 rounded-full text-amber-600 dark:text-amber-200">
+                                  <Coffee size={24} />
+                              </div>
+                              <div>
+                                  <h3 className="font-bold text-amber-900 dark:text-amber-100 text-lg">The 20-Minute Reset</h3>
+                                  <p className="text-amber-700 dark:text-amber-300 text-xs font-bold uppercase tracking-wide">
+                                      Protocol: Sugar • Water • Movement
+                                  </p>
+                              </div>
+                          </div>
+                          <div className="text-amber-900/10 dark:text-amber-100/10 absolute -right-4 -bottom-4">
+                              <Timer size={100} />
+                          </div>
                       </div>
-                      <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                          {teacher}'s Session
-                      </h3>
-                      <span className="text-xs font-bold text-slate-400 uppercase tracking-wider bg-white dark:bg-slate-900 px-2 py-1 rounded border border-slate-100 dark:border-slate-800">
-                          {lessons.length * 15} mins est.
-                      </span>
-                  </div>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {lessons.map((lessonData, i) => (
-                          <LessonCard 
-                              key={i}
-                              plan={lessonData.plan} 
-                              type={lessonData.subject} 
-                              icon={lessonData.icon} 
-                              time={lessonData.plan.duration} 
-                          />
-                      ))}
-                  </div>
-              </div>
-          )})}
+                  );
+              }
+
+              // 2. RENDER BATON PASS (If teacher changed from previous session without a break)
+              const prev = scheduleSequence[idx-1];
+              const isBatonPass = prev && prev.type === 'session' && prev.teacher !== item.teacher;
+              const lessons = item.lessons as { subject: string, plan: LessonPlan, icon: any }[];
+
+              return (
+                <div key={`session-${idx}`} className="space-y-4">
+                   
+                   {isBatonPass && (
+                       <div className="flex justify-center relative z-10">
+                           <div className="bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300 text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-white dark:border-slate-900 shadow-sm flex items-center gap-2">
+                              <Users size={12} /> The Handoff
+                           </div>
+                       </div>
+                   )}
+
+                   <div className="bg-slate-50 dark:bg-slate-950/30 rounded-2xl border border-slate-100 dark:border-slate-800 p-6">
+                      <div className="flex items-center gap-3 mb-4">
+                          <div className="bg-white dark:bg-slate-800 p-2 rounded-full shadow-sm">
+                              <User size={20} className="text-indigo-500" />
+                          </div>
+                          <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                              {item.teacher}'s Session
+                          </h3>
+                          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider bg-white dark:bg-slate-900 px-2 py-1 rounded border border-slate-100 dark:border-slate-800">
+                              {item.duration} mins est.
+                          </span>
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {lessons.map((lessonData, i) => (
+                              <LessonCard 
+                                  key={i}
+                                  plan={lessonData.plan} 
+                                  type={lessonData.subject} 
+                                  icon={lessonData.icon} 
+                                  time={lessonData.plan.duration} 
+                              />
+                          ))}
+                      </div>
+                   </div>
+                </div>
+              );
+          })}
       </div>
 
       {/* Friday Board Meeting Card (Special Case) */}

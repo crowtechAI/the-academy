@@ -108,8 +108,15 @@ const getSystemInstruction = (currentLedger: StudentLedger) => {
      - **Director's Pocket Script:**
        When asked for the "Script", provide exactly 5 prompts and 3 Red Flags.
        **ADAPTATION:** Look at the 'CURRENT STUDENT STATUS' and 'RECENT HISTORY' above.
+  
+  3. **The Break Protocol (Non-Negotiable):**
+     - After the first 45 minutes of heavy cognitive load (Maths/Literacy), a 20-minute break is MANDATORY.
+     - Rules: No Screens, Water, Movement.
+  
+  4. **The Baton Pass:**
+     - When teachers switch (e.g. Dad finishes Maths, Mum starts Phonics), the new teacher must be physically present before the first teacher leaves. No gaps.
        
-  3. **Reporting:**
+  5. **Reporting:**
      If the user says "Update the ledger" or gives a report, confirm the change and praise the specific pillar improvement.
   `;
 };
