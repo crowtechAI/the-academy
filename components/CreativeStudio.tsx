@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Palette, Sparkles, Printer, Image as ImageIcon, FileText, Eraser, Download, Wand2, Brain, Type } from 'lucide-react';
+import { Palette, Sparkles, Printer, Image as ImageIcon, FileText, Eraser, Download, Wand2, Brain, Type, AlertCircle } from 'lucide-react';
 import { generateLearningResource, generateWorksheetHTML } from '../services/geminiService';
 
 export const CreativeStudio: React.FC = () => {
@@ -167,7 +167,7 @@ export const CreativeStudio: React.FC = () => {
 
           {/* PREVIEW AREA */}
           <div className="bg-slate-100 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-center min-h-[400px] relative overflow-hidden">
-              {!resultImage && !resultHTML && !generating && (
+              {!resultImage && !resultHTML && !generating && !error && (
                   <div className="text-center text-slate-400 p-8">
                       <Palette size={48} className="mx-auto mb-4 opacity-20" />
                       <p className="text-sm font-medium">Your creation will appear here.</p>
@@ -178,6 +178,22 @@ export const CreativeStudio: React.FC = () => {
                   <div className="text-center text-purple-500">
                       <Sparkles size={48} className="mx-auto mb-4 animate-spin" />
                       <p className="text-sm font-bold animate-pulse">Designing...</p>
+                  </div>
+              )}
+
+              {error && (
+                  <div className="absolute inset-0 flex items-center justify-center p-8 bg-slate-50 dark:bg-slate-900 z-20">
+                      <div className="text-center text-rose-500">
+                          <AlertCircle size={48} className="mx-auto mb-4" />
+                          <p className="font-bold text-lg mb-2">Generation Error</p>
+                          <p className="text-sm mb-4">{error}</p>
+                          <button 
+                            onClick={() => setError(null)} 
+                            className="px-4 py-2 bg-slate-200 dark:bg-slate-800 rounded-lg text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
+                          >
+                            Dismiss
+                          </button>
+                      </div>
                   </div>
               )}
 
@@ -194,8 +210,8 @@ export const CreativeStudio: React.FC = () => {
               )}
 
               {/* Action Overlay */}
-              {(resultImage || resultHTML) && (
-                  <div className="absolute bottom-6 flex gap-3 shadow-lg">
+              {(resultImage || resultHTML) && !error && (
+                  <div className="absolute bottom-6 flex gap-3 shadow-lg z-10">
                       <button 
                         onClick={printResult}
                         className="bg-slate-900 text-white px-6 py-3 rounded-full font-bold flex items-center gap-2 hover:scale-105 transition-transform shadow-xl"

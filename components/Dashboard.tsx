@@ -18,8 +18,20 @@ export const Dashboard: React.FC<DashboardProps> = ({ ledger, onNavigate, onSetW
   // State for expanded phases (default to active phase)
   const [expandedPhase, setExpandedPhase] = useState<number>(activePhaseId);
 
-  // Mock current progress (Week 3 of 52)
-  const currentWeek = 3;
+  // Dynamic Week Calculation (Base Date: Feb 2, 2026)
+  const calculateCurrentWeek = () => {
+    const startDate = new Date("2026-02-02");
+    const today = new Date();
+    
+    // If we are before the start date (Prep Mode), default to Week 1
+    if (today < startDate) return 1;
+
+    const diffTime = Math.abs(today.getTime() - startDate.getTime());
+    const diffWeeks = Math.ceil(diffTime / (1000 * 60 * 60 * 24 * 7)); 
+    return diffWeeks > 52 ? 52 : diffWeeks;
+  };
+
+  const currentWeek = calculateCurrentWeek();
   const totalWeeks = 52;
   const progressPercent = Math.round((currentWeek / totalWeeks) * 100);
 
