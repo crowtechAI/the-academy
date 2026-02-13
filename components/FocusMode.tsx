@@ -1,7 +1,7 @@
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { LessonPlan, StudentLedger } from '../types';
-import { ArrowLeft, Check, Sparkles, AlertTriangle, Printer, Volume2, Mic, X, User, CheckSquare, Square, FileText } from 'lucide-react';
+import { ArrowLeft, Check, Sparkles, AlertTriangle, Printer, Volume2, Mic, X, User, CheckSquare, Square, FileText, Loader2, RefreshCw, ExternalLink } from 'lucide-react';
 import { generateWorksheetHTML, generateSpeech } from '../services/geminiService';
 
 interface FocusModeProps {
@@ -18,6 +18,10 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
   const [generatedHTML, setGeneratedHTML] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState<string | null>(null);
+
+  // Audio Cache Refs
+  const audioCache = useRef<Map<string, AudioBuffer>>(new Map());
+  const audioContextRef = useRef<AudioContext | null>(null);
 
   // Determine current progress
   const progressKey = `${date}-${type}`;
@@ -74,34 +78,63 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
     return buffer;
   };
 
-  // AI HANDLER: TTS
+  // Helper to initialize audio context
+  const getAudioContext = () => {
+    if (!audioContextRef.current) {
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      audioContextRef.current = new AudioContextClass({ sampleRate: 24000 });
+    }
+    if (audioContextRef.current.state === 'suspended') {
+      audioContextRef.current.resume();
+    }
+    return audioContextRef.current;
+  };
+
+  // AI HANDLER: TTS with Caching
   const handleSpeak = async (text: string) => {
     if (isPlaying) return; 
     setIsPlaying(text);
     
     try {
+        const ctx = getAudioContext();
+
+        // 1. Check Cache
+        if (audioCache.current.has(text)) {
+            const buffer = audioCache.current.get(text)!;
+            playBuffer(buffer, ctx);
+            return;
+        }
+
+        // 2. Fetch if not cached
         const audioData = await generateSpeech(text);
         if (audioData) {
-            const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-            const ctx = new AudioContextClass({ sampleRate: 24000 });
             const binaryString = atob(audioData);
             const bytes = new Uint8Array(binaryString.length);
             for (let i = 0; i < binaryString.length; i++) {
                 bytes[i] = binaryString.charCodeAt(i);
             }
             const buffer = pcmToAudioBuffer(bytes, ctx);
-            const source = ctx.createBufferSource();
-            source.buffer = buffer;
-            source.connect(ctx.destination);
-            source.onended = () => setIsPlaying(null);
-            source.start(0);
+            
+            // 3. Save to Cache
+            audioCache.current.set(text, buffer);
+            
+            playBuffer(buffer, ctx);
         } else {
+            console.error("No audio data returned");
             setIsPlaying(null);
         }
     } catch (e) {
         console.error("Audio Playback Error:", e);
         setIsPlaying(null);
     }
+  };
+
+  const playBuffer = (buffer: AudioBuffer, ctx: AudioContext) => {
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ctx.destination);
+      source.onended = () => setIsPlaying(null);
+      source.start(0);
   };
 
   // Toggle Step Check
@@ -137,6 +170,18 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
         }
     </style>
     </head>`);
+  };
+
+  const printWorksheet = () => {
+    if (!generatedHTML) return;
+    const win = window.open('', '_blank');
+    if (win) {
+        win.document.write(generatedHTML);
+        win.document.write(`<script>window.onload = function() { setTimeout(function(){ window.print(); window.close(); }, 500); }</script>`);
+        win.document.close();
+    } else {
+        alert("Pop-up blocked. Please allow pop-ups to print.");
+    }
   };
 
   const isAllComplete = lesson.script.length > 0 && currentProgress.length === lesson.script.length;
@@ -194,7 +239,7 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
 
             {/* AI Resource Generator (If Applicable) */}
             {(type === 'maths' || type === 'literacy' || type === 'handwriting') && (
-               <div className="bg-amber-50 dark:bg-amber-900/10 rounded-2xl border border-amber-100 dark:border-amber-900/30 overflow-hidden">
+               <div className="bg-amber-50 dark:bg-amber-900/10 rounded-2xl border border-amber-100 dark:border-amber-900/30 overflow-hidden shadow-sm">
                   {!generatedHTML ? (
                       <div className="p-4 flex items-center justify-between">
                           <div className="flex items-center gap-3">
@@ -211,39 +256,43 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
                             disabled={loading}
                             className="bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-2 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors"
                           >
-                            {loading ? <div className="w-4 h-4 border-2 border-amber-500 border-t-transparent rounded-full animate-spin"></div> : <FileText size={14} />}
-                            Generate PDF
+                            {loading ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
+                            {loading ? "Designing..." : "Generate PDF"}
                           </button>
                       </div>
                   ) : (
                       <div className="flex flex-col">
+                          {/* Top Toolbar - Ensuring Buttons are Always Visible */}
+                          <div className="p-3 bg-white dark:bg-slate-900 border-b border-amber-100 dark:border-amber-900/30 flex justify-between items-center sticky top-0 z-10">
+                                <div className="flex items-center gap-2">
+                                    <button 
+                                        onClick={printWorksheet}
+                                        className="bg-amber-500 text-white px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 hover:bg-amber-600 transition-colors shadow-sm"
+                                    >
+                                        <Printer size={14} /> Print
+                                    </button>
+                                    <button 
+                                        onClick={() => setGeneratedHTML(null)}
+                                        className="text-xs font-bold text-slate-500 hover:text-slate-700 px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-center gap-2"
+                                    >
+                                        <RefreshCw size={14} /> New
+                                    </button>
+                                </div>
+                                <button 
+                                    onClick={() => setGeneratedHTML(null)}
+                                    className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full text-slate-400"
+                                >
+                                    <X size={18} />
+                                </button>
+                          </div>
+                          
+                          {/* Preview Area */}
                           <div className="bg-slate-100 h-[400px] w-full flex justify-center overflow-hidden relative">
                                 <iframe 
                                 srcDoc={getScaledHTML(generatedHTML)} 
                                 title="Worksheet" 
                                 className="w-full h-full border-none"
                                 />
-                          </div>
-                          <div className="p-3 bg-white dark:bg-slate-900 border-t border-amber-100 dark:border-amber-900/30 flex justify-between items-center">
-                                <button 
-                                    onClick={() => setGeneratedHTML(null)}
-                                    className="text-xs font-bold text-slate-400 hover:text-slate-600 px-3"
-                                >
-                                    Close Preview
-                                </button>
-                                <button 
-                                    onClick={() => {
-                                        const win = window.open('', '_blank');
-                                        if (win) {
-                                            win.document.write(generatedHTML);
-                                            win.document.write(`<script>window.onload = function() { setTimeout(function(){ window.print(); window.close(); }, 500); }</script>`);
-                                            win.document.close();
-                                        }
-                                    }}
-                                    className="bg-amber-500 text-white px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 hover:bg-amber-600 transition-colors shadow-sm"
-                                >
-                                    <Printer size={14} /> Print Worksheet
-                                </button>
                           </div>
                       </div>
                   )}
@@ -292,9 +341,10 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
                             <button 
                                 key={i} 
                                 onClick={() => handleSpeak(word)}
-                                className="bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 border border-indigo-100 dark:border-indigo-800 hover:shadow-md transition-all active:scale-95"
+                                disabled={isPlaying === word}
+                                className="bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 px-4 py-2 rounded-lg font-bold text-sm flex items-center gap-2 border border-indigo-100 dark:border-indigo-800 hover:shadow-md transition-all active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
                             >
-                                {isPlaying === word ? <Volume2 className="animate-pulse" size={16} /> : <Volume2 size={16} />}
+                                {isPlaying === word ? <Loader2 className="animate-spin" size={16} /> : <Volume2 size={16} />}
                                 {word}
                             </button>
                         ))}

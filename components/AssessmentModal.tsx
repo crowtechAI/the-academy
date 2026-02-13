@@ -4,7 +4,7 @@ import { StudentLedger, AssessmentRecord, DailyScheduleEntry, LessonPlan } from 
 import { generateAssessmentHTML, evaluateEvidence } from '../services/geminiService';
 import { uploadFile } from '../services/blobService';
 import { getScheduleForWeek } from '../scheduleData';
-import { X, Sparkles, Upload, Camera, Send, Loader2, CheckCircle2, FileText, Printer, AlertTriangle, ChevronRight, GraduationCap, Scale, Brain, Video, PenTool, AlertCircle } from 'lucide-react';
+import { X, Sparkles, Upload, Camera, Send, Loader2, CheckCircle2, FileText, Printer, AlertTriangle, ChevronRight, GraduationCap, Scale, Brain, Video, PenTool, AlertCircle, Files } from 'lucide-react';
 
 interface AssessmentModalProps {
   isOpen: boolean;
@@ -122,24 +122,42 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
     setLoading(false);
   };
 
-  // 2. UPLOAD EVIDENCE
+  // 2. UPLOAD EVIDENCE (MULTIPLE SUPPORT)
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
+    const files = event.target.files;
+    if (files && files.length > 0) {
       setIsUploading(true);
-      const url = await uploadFile(file);
+      const newUrls: string[] = [];
+      let successCount = 0;
+
+      // Upload sequentially to ensure reliability
+      for (let i = 0; i < files.length; i++) {
+          const url = await uploadFile(files[i]);
+          if (url) {
+              newUrls.push(url);
+              successCount++;
+          }
+      }
       
-      if (url) {
+      if (newUrls.length > 0) {
         onUpdateLedger({
             ...ledger,
-            gallery: [url, ...ledger.gallery],
-            portfolioEntries: ledger.portfolioEntries + 1
+            gallery: [...newUrls, ...ledger.gallery],
+            portfolioEntries: ledger.portfolioEntries + newUrls.length
         });
-      } else {
-        alert("Evidence Upload Failed. Please try again.");
       }
+      
+      if (successCount === 0) {
+        alert("Evidence Upload Failed. Please try again.");
+      } else if (successCount < files.length) {
+         // Partial success
+         console.warn(`Only uploaded ${successCount} of ${files.length} files.`);
+      }
+
       setIsUploading(false);
     }
+    // Reset input to allow re-selection
+    if (event.target) event.target.value = '';
   };
 
   // 3. SUBMIT TO DIRECTOR
@@ -320,14 +338,14 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
                             <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Evidence Locker</h1>
                             <p className="text-slate-500">Upload photos of the completed test and verify current standing.</p>
                         </div>
-                        <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileUpload} />
+                        <input type="file" ref={fileInputRef} className="hidden" accept="image/*" multiple onChange={handleFileUpload} />
                         <button 
                             onClick={() => fileInputRef.current?.click()}
                             disabled={isUploading}
                             className="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 px-4 py-2 rounded-lg font-bold flex items-center gap-2 border border-indigo-100 dark:border-indigo-800 hover:bg-indigo-100 transition-colors disabled:opacity-50"
                         >
-                            {isUploading ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />}
-                            {isUploading ? "Uploading..." : "Upload Photo"}
+                            {isUploading ? <Loader2 size={18} className="animate-spin" /> : <Files size={18} />}
+                            {isUploading ? "Uploading..." : "Upload Photos"}
                         </button>
                     </div>
 
