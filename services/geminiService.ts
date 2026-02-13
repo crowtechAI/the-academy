@@ -168,7 +168,8 @@ export const evaluateEvidence = async (prompt: string, ledger: StudentLedger): P
         const imageParts: any[] = [];
         
         if (ledger.gallery && ledger.gallery.length > 0) {
-            ledger.gallery.slice(0, 4).forEach(imgStr => {
+            // INCREASED LIMIT TO 20 IMAGES to handle user request
+            ledger.gallery.slice(0, 20).forEach(imgStr => {
                 const matches = imgStr.match(/^data:(.+);base64,(.+)$/);
                 if (matches) {
                     imageParts.push({

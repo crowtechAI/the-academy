@@ -4,7 +4,8 @@ import { StudentLedger, AssessmentRecord, DailyScheduleEntry, LessonPlan } from 
 import { generateAssessmentHTML, evaluateEvidence } from '../services/geminiService';
 import { uploadFile } from '../services/blobService';
 import { getScheduleForWeek } from '../scheduleData';
-import { X, Sparkles, Upload, Camera, Send, Loader2, CheckCircle2, FileText, Printer, AlertTriangle, ChevronRight, GraduationCap, Scale, Brain, Video, PenTool, AlertCircle, Files } from 'lucide-react';
+import { RICH_RUBRIC_DEFINITIONS } from '../constants'; // Use centralized definitions
+import { X, Sparkles, Upload, Camera, Send, Loader2, CheckCircle2, FileText, Printer, AlertTriangle, ChevronRight, GraduationCap, Scale, Brain, Video, PenTool, AlertCircle, Files, Info } from 'lucide-react';
 
 interface AssessmentModalProps {
   isOpen: boolean;
@@ -13,34 +14,6 @@ interface AssessmentModalProps {
   onUpdateLedger: (ledger: StudentLedger) => void;
   currentDate?: string; // Optional to prevent breaking old calls, but needed for Golden Review
 }
-
-// Rubric Definitions (Local Copy for Self-Containment)
-const RUBRIC_DEFINITIONS = {
-  1: {
-    symbolicFluency: ['Static', 'Developing', 'Automatic'],
-    conceptualLogic: ['Concrete', 'Pictorial', 'Abstract'],
-    linguisticPrecision: ['Guessing', 'Decoding', 'Fluent'],
-    cognitiveMaturity: ['Passive', 'Responsive', 'Articulate']
-  },
-  2: {
-    symbolicFluency: ['Static', 'Developing', 'Automatic'],
-    conceptualLogic: ['Concrete', 'Pictorial', 'Abstract'],
-    linguisticPrecision: ['Guessing', 'Decoding', 'Fluent'],
-    cognitiveMaturity: ['Passive', 'Responsive', 'Articulate']
-  },
-  3: {
-    symbolicFluency: ['Static', 'Developing', 'Automatic'],
-    conceptualLogic: ['Concrete', 'Pictorial', 'Abstract'],
-    linguisticPrecision: ['Guessing', 'Decoding', 'Fluent'],
-    cognitiveMaturity: ['Passive', 'Responsive', 'Articulate']
-  },
-  4: {
-    symbolicFluency: ['Static', 'Developing', 'Automatic'],
-    conceptualLogic: ['Concrete', 'Pictorial', 'Abstract'],
-    linguisticPrecision: ['Guessing', 'Decoding', 'Fluent'],
-    cognitiveMaturity: ['Passive', 'Responsive', 'Articulate']
-  }
-};
 
 export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClose, ledger, onUpdateLedger, currentDate }) => {
   const [step, setStep] = useState<'generate' | 'evidence' | 'submit'>('generate');
@@ -64,10 +37,18 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
   const currentPhaseId = useMemo(() => {
     const match = ledger.phase.match(/\d+/);
     const id = match ? parseInt(match[0]) : 1;
-    return Math.min(Math.max(id, 1), 4) as keyof typeof RUBRIC_DEFINITIONS;
+    return Math.min(Math.max(id, 1), 4) as keyof typeof RICH_RUBRIC_DEFINITIONS;
   }, [ledger.phase]);
 
-  const rubric = RUBRIC_DEFINITIONS[currentPhaseId];
+  const rubric = RICH_RUBRIC_DEFINITIONS[currentPhaseId];
+
+  // Helper to map technical names to user friendly names
+  const friendlyNames: Record<string, string> = {
+      symbolicFluency: "Symbolic Fluency (Handwriting)",
+      conceptualLogic: "Conceptual Logic (Maths)",
+      linguisticPrecision: "Linguistic Precision (Reading)",
+      cognitiveMaturity: "Cognitive Maturity (Speech)"
+  };
 
   if (!isOpen) return null;
 
@@ -167,13 +148,17 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
       **FRIDAY REPORT SUBMISSION**
       Student: ${ledger.studentName} | Phase: ${ledger.phase}
       Note: "${parentNote}"
-      Evidence: Attached.
+      Evidence: I am analyzing the most recent 20 images from the evidence locker.
       
       TASK: Verify Rubric Status against Evidence.
       Current Status: 
       - Fluency: ${ledger.symbolicFluency}
       - Logic: ${ledger.conceptualLogic}
       - Precision: ${ledger.linguisticPrecision}
+      
+      OUTPUT FORMAT RULES (STRICT):
+      1. Provide a single line starting with "GRADE:" followed by the grade (e.g. A, B, C). Do NOT use bolding or markdown.
+      2. Provide a single line starting with "STATEMENT:" followed by the feedback. Do NOT use bolding.
       
       OUTPUT:
       GRADE: [Grade]
@@ -182,9 +167,14 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
 
     try {
         const response = await evaluateEvidence(prompt, ledger);
-        // Simple Parse
-        const gradeMatch = response.match(/GRADE:\s*(.*)/);
-        const statementMatch = response.match(/STATEMENT:\s*(.*)/);
+        
+        // Sanitize Response (Remove Markdown artifacts like ** or ##)
+        const cleanResponse = response.replace(/\*\*/g, '').replace(/##/g, '').replace(/__/g, '');
+
+        // Robust Parsing using Case Insensitive Regex
+        const gradeMatch = cleanResponse.match(/GRADE:\s*(.*)/i);
+        const statementMatch = cleanResponse.match(/STATEMENT:\s*(.*)/i);
+        
         const newGrade = gradeMatch ? gradeMatch[1].trim() : "Pending";
         const newStatement = statementMatch ? statementMatch[1].trim() : response;
 
@@ -391,34 +381,52 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
                         )}
                     </div>
 
-                    {/* Quick Rubric Check */}
+                    {/* Quick Rubric Check - NOW WITH DECODER */}
                     <div className="bg-slate-50 dark:bg-slate-950/50 rounded-2xl p-6 border border-slate-200 dark:border-slate-800">
                         <h3 className="font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
                             <Scale size={18} className="text-indigo-500" /> Rubric Verification
                         </h3>
-                        <div className="space-y-4">
-                            {['symbolicFluency', 'conceptualLogic', 'linguisticPrecision'].map((key) => (
-                                <div key={key} className="flex items-center justify-between">
-                                    <span className="text-sm font-medium text-slate-600 dark:text-slate-300 capitalize">
-                                        {key.replace(/([A-Z])/g, ' $1').trim()}
-                                    </span>
-                                    <div className="flex bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700 p-1">
-                                        {(rubric[key as keyof typeof rubric] as string[]).map((level) => (
-                                            <button
-                                                key={level}
-                                                onClick={() => updatePillar(key as keyof StudentLedger, level)}
-                                                className={`px-3 py-1 text-xs font-bold rounded-md transition-colors ${
-                                                    ledger[key as keyof StudentLedger] === level 
-                                                        ? 'bg-indigo-600 text-white' 
-                                                        : 'text-slate-400 hover:text-slate-600'
-                                                }`}
-                                            >
-                                                {level}
-                                            </button>
-                                        ))}
+                        <div className="space-y-6">
+                            {['symbolicFluency', 'conceptualLogic', 'linguisticPrecision', 'cognitiveMaturity'].map((key) => {
+                                const currentStatus = ledger[key as keyof StudentLedger];
+                                const definitions = rubric[key as keyof typeof rubric];
+                                // Find criteria for current status
+                                const activeDefinition = definitions.find((d: any) => d.label === currentStatus);
+
+                                return (
+                                    <div key={key} className="pb-4 border-b border-slate-200 dark:border-slate-800 last:border-0 last:pb-0">
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                                                {friendlyNames[key]}
+                                            </span>
+                                            <div className="flex bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700 p-1">
+                                                {definitions.map((def: any) => (
+                                                    <button
+                                                        key={def.label}
+                                                        onClick={() => updatePillar(key as keyof StudentLedger, def.label)}
+                                                        className={`px-3 py-1 text-xs font-bold rounded-md transition-colors ${
+                                                            currentStatus === def.label 
+                                                                ? 'bg-indigo-600 text-white' 
+                                                                : 'text-slate-400 hover:text-slate-600'
+                                                        }`}
+                                                    >
+                                                        {def.label}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        {/* CRITERIA EXPLANATION */}
+                                        {activeDefinition && (
+                                            <div className="flex items-start gap-2 text-xs text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-900 p-2 rounded-lg">
+                                                <Info size={12} className="shrink-0 mt-0.5 text-indigo-400" />
+                                                <span className="leading-snug">
+                                                    <strong>Look for:</strong> {activeDefinition.criteria.join(" ")}
+                                                </span>
+                                            </div>
+                                        )}
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     </div>
 

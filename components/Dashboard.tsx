@@ -27,7 +27,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ ledger, onNavigate, onSetW
     if (today < startDate) return 1;
 
     const diffTime = Math.abs(today.getTime() - startDate.getTime());
-    const diffWeeks = Math.ceil(diffTime / (1000 * 60 * 60 * 24 * 7)); 
+    // Use Math.floor + 1 for standard 1-based week counting (Days 0-6 = Week 1, Day 7 = Week 2)
+    const diffWeeks = Math.floor(diffTime / (1000 * 60 * 60 * 24 * 7)) + 1; 
     return diffWeeks > 52 ? 52 : diffWeeks;
   };
 
@@ -60,7 +61,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ ledger, onNavigate, onSetW
                    <Calendar size={14} />
                    <span>Year 1: 2026</span>
                    <span className="text-slate-300 dark:text-slate-600">|</span>
-                   <span className="text-indigo-600 dark:text-indigo-400 font-bold">Week {currentWeek}</span>
+                   <span className="text-indigo-600 dark:text-indigo-400 font-bold">Week {currentWeek} in Progress</span>
                 </div>
             </div>
 

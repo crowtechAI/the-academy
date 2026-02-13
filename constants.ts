@@ -32,6 +32,98 @@ export const INITIAL_LEDGER: StudentLedger = {
   inventory: []
 };
 
+// SHARED RUBRIC DEFINITIONS (Used in Portfolio & Assessment)
+export const RICH_RUBRIC_DEFINITIONS = {
+  1: { // PHASE 1: FOUNDATIONS (Months 1-3)
+    symbolicFluency: [
+        { label: 'Static', criteria: ['Fist grip (palmar).', 'Reverses 3, 5, 7.', 'Presses too hard/soft.'] },
+        { label: 'Developing', criteria: ['Tripod grip but tense.', 'Inconsistent sizing.', 'Self-corrects reversals.'] },
+        { label: 'Automatic', criteria: ['Relaxed dynamic tripod.', 'Fluid "Neck-Tummy-Hat".', 'Letters sit on baseline.'] }
+    ],
+    conceptualLogic: [
+        { label: 'Concrete', criteria: ['Needs objects to count.', 'Counts 1-by-1.', 'Cannot do 3+2 in head.'] },
+        { label: 'Pictorial', criteria: ['Uses fingers or dots.', 'Recognizes 5 instantly.', 'Needs visual aid.'] },
+        { label: 'Abstract', criteria: ['Knows bonds to 10.', 'Subitizes small groups.', 'Mental math simple sums.'] }
+    ],
+    linguisticPrecision: [
+        { label: 'Guessing', criteria: ['Guesses based on picture.', 'Only reads first sound.', 'Cannot blend c-a-t.'] },
+        { label: 'Decoding', criteria: ['Sounds out every letter.', 'Robotic blending.', 'Taps out sounds correctly.'] },
+        { label: 'Fluent', criteria: ['Reads CVC words instantly.', 'Knows sounds of a-z.', 'Smooth blending.'] }
+    ],
+    cognitiveMaturity: [
+        { label: 'Passive', criteria: ['One-word answers.', 'No eye contact.', 'Needs constant prompting.'] },
+        { label: 'Responsive', criteria: ['Full sentences when asked.', 'Good eye contact.', 'Follows simple instruction.'] },
+        { label: 'Articulate', criteria: ['Initiates conversation.', 'Asks "Why?".', 'Projects voice clearly.'] }
+    ]
+  },
+  2: { // PHASE 2: THE BRIDGE (Months 4-6)
+    symbolicFluency: [
+        { label: 'Static', criteria: ['Words float off line.', 'No spaces between words.', 'Mixes Upper/Lower case.'] },
+        { label: 'Developing', criteria: ['Uses finger spacing.', 'Mostly on line.', 'Some reversals remain.'] },
+        { label: 'Automatic', criteria: ['Consistent spacing.', 'Punctuation used (. ?).', 'Neat "Ball & Stick" style.'] }
+    ],
+    conceptualLogic: [
+        { label: 'Concrete', criteria: ['Relies on fingers for >10.', 'Confuses teen numbers.', 'Cannot count back.'] },
+        { label: 'Pictorial', criteria: ['Draws lines to solve.', 'Knows doubles (3+3).', 'Counts on from largest.'] },
+        { label: 'Abstract', criteria: ['Knows bonds to 20.', 'Mental addition to 20.', 'Understands Place Value.'] }
+    ],
+    linguisticPrecision: [
+        { label: 'Guessing', criteria: ['Confuses b/d/p/q.', 'Guesses end of word.', 'Struggles with sh/ch/th.'] },
+        { label: 'Decoding', criteria: ['Sounds out digraphs.', 'Slow with "Red Words".', 'Self-corrects errors.'] },
+        { label: 'Fluent', criteria: ['Reads blends (st, bl).', 'Recognizes high-freq words.', 'Reads simple sentences.'] }
+    ],
+    cognitiveMaturity: [
+        { label: 'Passive', criteria: ['Confused by 2-step tasks.', 'Gives up easily.', 'Low frustration tolerance.'] },
+        { label: 'Responsive', criteria: ['Completes 2-step tasks.', 'Asks for help specificially.', 'Narrates own actions.'] },
+        { label: 'Articulate', criteria: ['Retells story in order.', 'Explains feelings clearly.', 'Persists through hard tasks.'] }
+    ]
+  },
+  3: { // PHASE 3: ACCELERATION (Months 7-9)
+    symbolicFluency: [
+        { label: 'Static', criteria: ['Slow writing speed.', 'Descenders (g,y) float.', 'Messy erasures.'] },
+        { label: 'Developing', criteria: ['Good formation.', 'Learning capitalization.', 'Spelling affects neatness.'] },
+        { label: 'Automatic', criteria: ['Standardized sizing.', 'Proper capitalization.', 'Writing flows with thought.'] }
+    ],
+    conceptualLogic: [
+        { label: 'Concrete', criteria: ['Needs counters for 20+.', 'Struggles with tens/units.', 'Guesses at patterns.'] },
+        { label: 'Pictorial', criteria: ['Uses 100-square.', 'Draws bar models.', 'Skip counts by 2, 5, 10.'] },
+        { label: 'Abstract', criteria: ['Mental math to 40.', 'Quickly adds/subs 10.', 'Sees patterns in grid.'] }
+    ],
+    linguisticPrecision: [
+        { label: 'Guessing', criteria: ['Stumbles on Long Vowels.', 'Ignores Magic E.', 'Guesses context.'] },
+        { label: 'Decoding', criteria: ['Applies Magic E rule.', 'Decodes vowel teams (oa, ea).', 'Reads slowly aloud.'] },
+        { label: 'Fluent', criteria: ['Reads with expression.', 'Self-corrects pitch.', 'Handles multi-syllable words.'] }
+    ],
+    cognitiveMaturity: [
+        { label: 'Passive', criteria: ['Needs tasks broken down.', 'Avoids new challenges.', 'Passive listening.'] },
+        { label: 'Responsive', criteria: ['Attempts logic puzzles.', 'Justifies answers ("Because...").', 'Asks clarifying questions.'] },
+        { label: 'Articulate', criteria: ['Debates preferences.', 'Summarizes key points.', 'Teaches concept back to you.'] }
+    ]
+  },
+  4: { // PHASE 4: DUBAI PREP (Months 10-12)
+    symbolicFluency: [
+        { label: 'Static', criteria: ['Drifts on blank paper.', 'Inconsistent paragraphing.', 'Hand tires quickly.'] },
+        { label: 'Developing', criteria: ['Structure emerging.', 'Uses margins.', 'Dictation is readable.'] },
+        { label: 'Automatic', criteria: ['Perfect "Exam Ready" print.', 'Intro to cursive.', 'Formatting is automatic.'] }
+    ],
+    conceptualLogic: [
+        { label: 'Concrete', criteria: ['Cannot visualize groups.', 'Confuses +/-.', 'Time telling is guess work.'] },
+        { label: 'Pictorial', criteria: ['Draws arrays for multiply.', 'Understands halves/quarters.', 'Reads hour/half-hour.'] },
+        { label: 'Abstract', criteria: ['Knows 2x, 5x, 10x tables.', 'Mental math to 100.', 'Solves word problems.'] }
+    ],
+    linguisticPrecision: [
+        { label: 'Guessing', criteria: ['Monotone reading.', 'Skips small words.', 'Fears chapter books.'] },
+        { label: 'Decoding', criteria: ['Reads complex suffixes (-tion).', 'Pauses for punctuation.', 'Good comprehension.'] },
+        { label: 'Fluent', criteria: ['Reads early novels.', '"Storyteller" voice.', 'Infers hidden meaning.'] }
+    ],
+    cognitiveMaturity: [
+        { label: 'Passive', criteria: ['Shy public speaking.', 'Disorganized thoughts.', 'Relies on adult logic.'] },
+        { label: 'Responsive', criteria: ['Presents to group.', 'Organizes items logically.', 'Plans own work.'] },
+        { label: 'Articulate', criteria: ['Persuasive speech.', 'Critical analysis.', 'Independent scholar.'] }
+    ]
+  }
+};
+
 export const JOURNAL_GUIDELINES = {
   title: "Narrative Composition (Moleskine)",
   goal: "Move from 'Thinking a thought' to 'Writing a thought'.",
