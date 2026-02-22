@@ -2,7 +2,7 @@
 import React, { useState, useMemo } from 'react';
 import { DailyScheduleEntry, LessonPlan, StudentLedger, AttendanceStatus } from '../types';
 import { INITIAL_LEDGER } from '../constants';
-import { Calculator, BookOpen, PenTool, Globe, CheckCircle2, Play, ArrowRight, Mic, Thermometer, Plane, Stethoscope, Tv, Headphones, Briefcase, Map, Sunset, BatteryCharging, User, Users, Image as ImageIcon, FlaskConical, Coffee, Timer, ChevronLeft, ChevronRight, CalendarDays, List, Layout, Sparkles, Check, X, Circle, Clock } from 'lucide-react';
+import { Calculator, BookOpen, PenTool, Globe, CheckCircle2, Play, ArrowRight, Mic, Thermometer, Plane, Stethoscope, Tv, Headphones, Briefcase, Map, Sunset, BatteryCharging, User, Users, Image as ImageIcon, FlaskConical, Coffee, Timer, ChevronLeft, ChevronRight, CalendarDays, List, Layout, Sparkles, Check, X, Circle, Clock, Bookmark, Info, History, Car } from 'lucide-react';
 import { AssessmentModal } from './AssessmentModal';
 
 interface DailyPathProps {
@@ -14,7 +14,7 @@ interface DailyPathProps {
   onUpdateLedger: (ledger: StudentLedger) => void;
   onSelectLesson: (plan: LessonPlan, type: string) => void;
   onLaunchAssessment?: () => void;
-  viewMode: 'daily' | 'weekly'; // Received from Parent
+  viewMode: 'daily' | 'weekly'; 
 }
 
 const SUBJECT_ICONS: Record<string, any> = {
@@ -22,6 +22,7 @@ const SUBJECT_ICONS: Record<string, any> = {
     literacy: BookOpen,
     handwriting: PenTool,
     science: FlaskConical,
+    history: History,
     spanish: Globe,
     portfolio: ImageIcon
 };
@@ -29,11 +30,8 @@ const SUBJECT_ICONS: Record<string, any> = {
 export const DailyPath: React.FC<DailyPathProps> = ({ dayData, fullSchedule, currentDate, onDateChange, ledger, onUpdateLedger, onSelectLesson, onLaunchAssessment, viewMode }) => {
   
   const [showAttendanceMenu, setShowAttendanceMenu] = useState(false);
-  
-  // NEW: Local State for Assessment Modal
   const [showAssessmentModal, setShowAssessmentModal] = useState(false);
 
-  // Get current attendance status (Default to 'Present' if undefined)
   const todayStatus: AttendanceStatus = ledger.attendance[dayData.date] || 'Present';
 
   const handleStatusChange = (status: AttendanceStatus) => {
@@ -47,92 +45,140 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, fullSchedule, cur
     setShowAttendanceMenu(false);
   };
 
-  // --- LESSON SEQUENCING LOGIC (THE BREAK PROTOCOL) ---
+  // --- THE 4+1 RHYTHM GENERATOR ---
   const scheduleSequence = useMemo(() => {
       if (!dayData || dayData.isRestDay) return [];
 
       const sequence: any[] = [];
-      const order = ['maths', 'literacy', 'BREAK', 'handwriting', 'science', 'spanish', 'portfolio'];
       
-      let currentSession: { teacher: string, lessons: any[], duration: number } | null = null;
+      // 1. 09:00 CORE 1: MATHS
+      if (dayData.maths) sequence.push({ type: 'lesson', time: '09:00', duration: '20m', subject: 'maths', plan: dayData.maths, icon: Calculator, teacher: ledger.faculty.maths });
 
-      order.forEach(key => {
-          if (key === 'BREAK') {
-              if (currentSession) {
-                  sequence.push({ type: 'session', ...currentSession });
-                  currentSession = null;
-              }
-              if (sequence.length > 0) sequence.push({ type: 'break' });
-              return;
-          }
+      // 2. 09:20 CORE 2: LITERACY
+      if (dayData.literacy) sequence.push({ type: 'lesson', time: '09:20', duration: '20m', subject: 'literacy', plan: dayData.literacy, icon: BookOpen, teacher: ledger.faculty.literacy });
 
-          const plan = dayData[key as keyof DailyScheduleEntry] as LessonPlan | undefined;
-          if (!plan) return;
+      // 3. 09:40 BREAK (20 Mins)
+      sequence.push({ type: 'break', time: '09:40', duration: '20m', label: 'Movement Break', icon: Coffee });
 
-          // Determine Teacher: Check Ledger -> Check Initial Defaults -> Fallback to Director
-          const subjectKey = key as keyof typeof ledger.faculty;
-          const teacher = ledger.faculty?.[subjectKey] || INITIAL_LEDGER.faculty?.[subjectKey] || "The Director";
-          const durationInt = parseInt(plan.duration) || 15;
+      // 4. 10:00 CORE 3: HANDWRITING
+      if (dayData.handwriting) sequence.push({ type: 'lesson', time: '10:00', duration: '10m', subject: 'handwriting', plan: dayData.handwriting, icon: PenTool, teacher: ledger.faculty.handwriting });
 
-          if (currentSession && currentSession.teacher === teacher) {
-              currentSession.lessons.push({ subject: key, plan, icon: SUBJECT_ICONS[key] });
-              currentSession.duration += durationInt;
-          } else {
-              if (currentSession) sequence.push({ type: 'session', ...currentSession });
-              currentSession = { 
-                  teacher, 
-                  lessons: [{ subject: key, plan, icon: SUBJECT_ICONS[key] }], 
-                  duration: durationInt 
-              };
-          }
-      });
+      // 5. 10:10 ROTATION (Science OR Spanish)
+      if (dayData.science) {
+          sequence.push({ type: 'lesson', time: '10:10', duration: '15m', subject: 'science', plan: dayData.science, icon: FlaskConical, teacher: ledger.faculty.science });
+      } else if (dayData.spanish) {
+          sequence.push({ type: 'lesson', time: '10:10', duration: '15m', subject: 'spanish', plan: dayData.spanish, icon: Globe, teacher: ledger.faculty.spanish });
+      }
 
-      if (currentSession) sequence.push({ type: 'session', ...currentSession });
-      if (sequence.length > 0 && sequence[sequence.length - 1].type === 'break') sequence.pop();
+      // 6. 10:25 PORTFOLIO
+      if (dayData.portfolio) sequence.push({ type: 'lesson', time: '10:25', duration: '15m', subject: 'portfolio', plan: dayData.portfolio, icon: ImageIcon, teacher: ledger.faculty.portfolio });
 
       return sequence;
   }, [dayData, ledger.faculty]);
 
-  // Card Component for individual lessons
-  const LessonCard: React.FC<{ plan: LessonPlan, type: string, icon: any, time: string }> = ({ plan, type, icon: Icon, time }) => {
-    const isComplete = ledger.progressData[`${dayData.date}-${type}`]?.length === plan.script.length; 
+  // --- DYNAMIC BOOKMARK LOGIC ---
+  const getNextLesson = (subject: 'maths' | 'literacy') => {
+      for (const day of fullSchedule) {
+          if (day.isRestDay) continue;
+          const plan = day[subject] as LessonPlan | undefined;
+          if (!plan) continue;
+          const key = `${day.date}-${subject}`;
+          const progress = ledger.progressData[key] || [];
+          if (progress.length < plan.script.length) {
+              return { title: plan.title, objective: plan.objective, day: day.day };
+          }
+      }
+      return null;
+  };
+
+  const nextMaths = getNextLesson('maths');
+  const nextLiteracy = getNextLesson('literacy');
+  
+  const mathsBook = ledger.currentCurriculum?.maths?.book || "Dimensions 1A";
+
+  const LessonRow: React.FC<{ item: any }> = ({ item }) => {
+    const isComplete = ledger.progressData[`${dayData.date}-${item.subject}`]?.length === item.plan.script.length; 
     
     return (
-      <button 
-        onClick={() => onSelectLesson(plan, type)}
-        className={`w-full text-left relative group transition-all duration-300 flex items-center gap-4 p-4 rounded-xl border ${
-          isComplete 
-            ? 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 opacity-60' 
-            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm hover:border-indigo-300 hover:shadow-md'
-        }`}
-      >
-        <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-2 transition-colors ${
-            isComplete 
-              ? 'bg-emerald-100 border-emerald-200 text-emerald-600' 
-              : 'bg-indigo-50 border-indigo-100 text-indigo-600 dark:bg-slate-800 dark:border-slate-700 dark:text-indigo-400'
-        }`}>
-            {isComplete ? <CheckCircle2 size={20} /> : <Icon size={20} />}
-        </div>
-        
-        <div className="flex-1">
-            <div className="flex justify-between items-center mb-1">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{type} • {time}</span>
-                {!isComplete && <Play size={12} className="text-indigo-400" fill="currentColor" />}
+      <div className="flex gap-4 relative group">
+          {/* Time Column */}
+          <div className="flex flex-col items-center">
+              <div className="text-xs font-mono font-bold text-slate-400 mt-1">{item.time}</div>
+              <div className="w-0.5 flex-1 bg-slate-200 dark:bg-slate-800 my-2 group-last:hidden"></div>
+          </div>
+
+          {/* Card */}
+          <button 
+            onClick={() => onSelectLesson(item.plan, item.subject)}
+            className={`flex-1 text-left relative flex items-center gap-4 p-4 rounded-xl border mb-4 transition-all ${
+              isComplete 
+                ? 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 opacity-60' 
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-sm hover:border-indigo-300 hover:shadow-md'
+            }`}
+          >
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-2 transition-colors ${
+                isComplete 
+                  ? 'bg-emerald-100 border-emerald-200 text-emerald-600' 
+                  : 'bg-indigo-50 border-indigo-100 text-indigo-600 dark:bg-slate-800 dark:border-slate-700 dark:text-indigo-400'
+            }`}>
+                {isComplete ? <CheckCircle2 size={20} /> : <item.icon size={20} />}
             </div>
-            <h4 className={`text-sm font-bold text-slate-900 dark:text-white leading-tight ${isComplete ? 'line-through text-slate-500' : ''}`}>
-                {plan.title}
-            </h4>
-        </div>
-      </button>
+            
+            <div className="flex-1">
+                <div className="flex justify-between items-center mb-0.5">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{item.subject} • {item.teacher}</span>
+                    {!isComplete && <Play size={12} className="text-indigo-400" fill="currentColor" />}
+                </div>
+                <h4 className={`text-sm font-bold text-slate-900 dark:text-white leading-tight ${isComplete ? 'line-through text-slate-500' : ''}`}>
+                    {item.plan.title}
+                </h4>
+            </div>
+          </button>
+      </div>
     );
   };
 
-  // ----------------------------------------------------------------------
-  // WEEKLY OVERVIEW RENDER
-  // ----------------------------------------------------------------------
+  const BreakRow: React.FC<{ item: any }> = ({ item }) => (
+      <div className="flex gap-4 relative">
+          <div className="flex flex-col items-center">
+              <div className="text-xs font-mono font-bold text-amber-500 mt-1">{item.time}</div>
+              <div className="w-0.5 flex-1 bg-slate-200 dark:bg-slate-800 my-2"></div>
+          </div>
+          <div className="flex-1 p-3 mb-4 rounded-xl bg-amber-50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-900/30 flex items-center gap-3">
+              <div className="bg-amber-100 dark:bg-amber-800/50 p-2 rounded-lg text-amber-600 dark:text-amber-400">
+                  <item.icon size={16} />
+              </div>
+              <div>
+                  <span className="text-xs font-bold uppercase text-amber-700 dark:text-amber-400 block">{item.label}</span>
+                  <span className="text-[10px] text-amber-600/70 dark:text-amber-500">{item.duration} • Snack & Play Protocol</span>
+              </div>
+          </div>
+      </div>
+  );
+
+  const calculateDailyProgress = () => {
+    if (!dayData || dayData.isRestDay) return 0;
+    const subjects = ['maths', 'literacy', 'handwriting', 'science', 'history', 'spanish', 'portfolio'] as const;
+    let total = 0;
+    let completed = 0;
+    subjects.forEach(sub => {
+      const plan = dayData[sub as keyof DailyScheduleEntry] as LessonPlan | undefined;
+      if (plan) {
+        total += plan.script.length;
+        const key = `${dayData.date}-${sub}`;
+        completed += (ledger.progressData[key] || []).length;
+      }
+    });
+    return total === 0 ? 0 : Math.round((completed / total) * 100);
+  };
+
+  const dailyPercentage = calculateDailyProgress();
+  const isWinning = dailyPercentage >= 80;
+  const isAcademicDay = !dayData.isRestDay;
+
   if (viewMode === 'weekly') {
       return (
-          <div className="pb-10">
+          <div className="pb-10 h-full">
               <div className="space-y-4">
                   {fullSchedule.map((day, idx) => {
                       const isToday = day.date === currentDate;
@@ -153,45 +199,30 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, fullSchedule, cur
                                       </h3>
                                       <p className="text-xs text-slate-500 font-mono">{day.date}</p>
                                   </div>
-                                  {day.isRestDay ? (
-                                      <span className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-500 uppercase">Rest Day</span>
-                                  ) : (
+                                  {!day.isRestDay && (
                                       <div className="bg-white dark:bg-slate-800 p-2 rounded-full shadow-sm group-hover:scale-110 transition-transform">
                                           <ArrowRight size={16} className="text-indigo-500" />
                                       </div>
                                   )}
                               </div>
-
                               {!day.isRestDay && (
-                                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
-                                      {['maths', 'literacy', 'handwriting', 'science', 'spanish', 'portfolio'].map(subj => {
+                                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
+                                      {['maths', 'literacy', 'handwriting', 'science', 'spanish', 'portfolio', 'history'].map(subj => {
                                           const plan = day[subj as keyof DailyScheduleEntry] as LessonPlan | undefined;
                                           if (!plan) return null;
-                                          const isComplete = ledger.progressData[`${day.date}-${subj}`]?.length === plan.script.length;
-                                          
+                                          const isComp = ledger.progressData[`${day.date}-${subj}`]?.length === plan.script.length;
                                           return (
-                                              <div key={subj} className={`p-2 rounded-lg border flex flex-col justify-between h-full ${
-                                                  isComplete 
-                                                    ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-100 dark:border-emerald-800' 
-                                                    : 'bg-white/60 dark:bg-slate-950/50 border-slate-100 dark:border-slate-800/50'
-                                              }`}>
+                                              <div key={subj} className={`p-2 rounded-lg border flex flex-col justify-between h-full ${isComp ? 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-100' : 'bg-white/60 dark:bg-slate-950/50 border-slate-100 dark:border-slate-800'}`}>
                                                   <div className="text-[9px] font-bold uppercase text-slate-400 mb-1 flex items-center justify-between">
                                                       <span>{subj}</span>
-                                                      {isComplete && <CheckCircle2 size={10} className="text-emerald-500" />}
+                                                      {isComp && <CheckCircle2 size={10} className="text-emerald-500" />}
                                                   </div>
-                                                  <div className={`text-xs font-medium truncate ${isComplete ? 'text-emerald-800 dark:text-emerald-200 line-through decoration-emerald-500/50' : 'text-slate-700 dark:text-slate-300'}`}>
+                                                  <div className={`text-xs font-medium truncate ${isComp ? 'text-emerald-800 dark:text-emerald-200 line-through' : 'text-slate-700 dark:text-slate-300'}`}>
                                                       {plan.title}
                                                   </div>
                                               </div>
                                           );
                                       })}
-                                      {day.fridayMeeting && (
-                                          <div className="col-span-2 md:col-span-3 lg:col-span-6 bg-amber-50 dark:bg-amber-900/10 p-2 rounded-lg border border-amber-100 dark:border-amber-900/50 flex items-center justify-center mt-1">
-                                              <span className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase flex items-center gap-1">
-                                                  <Mic size={12} /> Board Meeting: "{day.fridayMeeting.debateTopic}"
-                                              </span>
-                                          </div>
-                                      )}
                                   </div>
                               )}
                           </div>
@@ -202,404 +233,116 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, fullSchedule, cur
       );
   }
 
-  // ----------------------------------------------------------------------
-  // DAILY FOCUS RENDER (REST DAY)
-  // ----------------------------------------------------------------------
-  if (dayData.isRestDay) {
-    return (
-      <div className="h-full flex flex-col">
-        <div className="flex-1 flex flex-col items-center justify-center text-slate-400 p-10 opacity-70">
-            <div className="w-24 h-24 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mb-6">
-            <Globe size={40} className="text-slate-400 dark:text-slate-500" />
-            </div>
-            <h2 className="text-2xl font-bold text-slate-700 dark:text-slate-300">Rest Day</h2>
-            <p>No lessons scheduled. Go explore.</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Determine if we should show the standard academic schedule
-  const isAcademicDay = todayStatus === 'Present' || todayStatus === 'Late';
-
-  // ----------------------------------------------------------------------
-  // STANDARD DAILY VIEW (SEQUENCED BY THE PROTOCOL)
-  // ----------------------------------------------------------------------
-
-  // Calculate Progress with "80% Rule" Logic
-  const calculateDailyProgress = () => {
-    if (!dayData || dayData.isRestDay) return 0;
-    
-    const subjects = ['maths', 'literacy', 'handwriting', 'science', 'spanish', 'portfolio'] as const;
-    let total = 0;
-    let completed = 0;
-
-    subjects.forEach(sub => {
-      const plan = dayData[sub as keyof DailyScheduleEntry] as LessonPlan | undefined;
-      if (plan) {
-        total += plan.script.length;
-        const key = `${dayData.date}-${sub}`;
-        completed += (ledger.progressData[key] || []).length;
-      }
-    });
-
-    return total === 0 ? 0 : Math.round((completed / total) * 100);
-  };
-
-  const dailyPercentage = calculateDailyProgress();
-  const isWinning = dailyPercentage >= 80;
-
   return (
-    <div className="flex flex-col gap-8 h-full relative pb-12 pt-4">
-      
-      {/* --- INJECTED ASSESSMENT MODAL --- */}
-      <AssessmentModal 
-        isOpen={showAssessmentModal}
-        onClose={() => setShowAssessmentModal(false)}
-        ledger={ledger}
-        onUpdateLedger={onUpdateLedger}
-        currentDate={dayData.date}
-      />
+    <div className="flex flex-col gap-8 min-h-full relative pb-12 pt-4">
+      <AssessmentModal isOpen={showAssessmentModal} onClose={() => setShowAssessmentModal(false)} ledger={ledger} onUpdateLedger={onUpdateLedger} currentDate={dayData.date} />
 
-      {/* --- MORNING REGISTER (Kid Friendly) --- */}
-      <div className="flex justify-between items-center bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center gap-3">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-2 hidden sm:inline-block">Morning Register</span>
-              
-              {/* HERE (Tick) */}
-              <button 
-                onClick={() => handleStatusChange('Present')}
-                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
-                    todayStatus === 'Present' 
-                        ? 'bg-emerald-500 text-white shadow-md scale-110' 
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-300 dark:text-slate-600 hover:bg-emerald-100 dark:hover:bg-emerald-900/30'
-                }`}
-                title="Here"
-              >
-                  <Check size={20} strokeWidth={3} />
-              </button>
-
-              {/* LATE (Circle) */}
-              <button 
-                onClick={() => handleStatusChange('Late')}
-                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
-                    todayStatus === 'Late' 
-                        ? 'bg-amber-500 text-white shadow-md scale-110' 
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-300 dark:text-slate-600 hover:bg-amber-100 dark:hover:bg-amber-900/30'
-                }`}
-                title="Late"
-              >
-                  <Circle size={18} strokeWidth={3} />
-              </button>
-
-              {/* ABSENT (Cross) */}
-              <button 
-                onClick={() => handleStatusChange('Absent')}
-                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
-                    ['Absent', 'Sick', 'Holiday', 'Emergency'].includes(todayStatus)
-                        ? 'bg-rose-500 text-white shadow-md scale-110' 
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-300 dark:text-slate-600 hover:bg-rose-100 dark:hover:bg-rose-900/30'
-                }`}
-                title="Absent"
-              >
-                  <X size={20} strokeWidth={3} />
-              </button>
-          </div>
-
-          {/* ADVANCED STATUS MENU (Parent Override) */}
-          <div className="relative">
-              <button 
-                 onClick={() => setShowAttendanceMenu(!showAttendanceMenu)}
-                 className="text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600 px-3 py-1.5"
-              >
-                 More Options
-              </button>
-
-              {showAttendanceMenu && (
-                  <div className="absolute right-0 top-full mt-2 w-56 bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-200 dark:border-slate-800 z-30 p-2 animate-in fade-in zoom-in-95 duration-200">
-                      <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 py-1 mb-1">Override Status</div>
-                      
-                      <button onClick={() => handleStatusChange('Life Learning')} className="w-full text-left px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-sky-900/20 hover:text-sky-600 rounded-lg flex items-center gap-2">
-                          <Map size={16} /> Life Learning (Travel)
-                      </button>
-                      
-                      <div className="h-px bg-slate-100 dark:bg-slate-800 my-1"></div>
-
-                      <button onClick={() => handleStatusChange('Sick')} className="w-full text-left px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-rose-900/20 hover:text-rose-600 rounded-lg flex items-center gap-2">
-                          <Thermometer size={16} /> Sick Day
-                      </button>
-                      <button onClick={() => handleStatusChange('Holiday')} className="w-full text-left px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-600 rounded-lg flex items-center gap-2">
-                          <Plane size={16} /> Holiday
-                      </button>
-                      <button onClick={() => handleStatusChange('Emergency')} className="w-full text-left px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-amber-50 dark:hover:bg-amber-900/20 hover:text-amber-600 rounded-lg flex items-center gap-2">
-                          <Stethoscope size={16} /> Emergency
-                      </button>
+      {/* --- DYNAMIC CURRICULUM BOOKMARK --- */}
+      <div className="shrink-0 bg-indigo-900 text-white p-5 rounded-3xl shadow-xl relative overflow-hidden border border-indigo-700">
+          <div className="absolute top-0 right-0 p-4 opacity-20"><Bookmark size={40} fill="currentColor" /></div>
+          <div className="relative z-10">
+              <div className="flex items-center gap-2 mb-3">
+                  <div className="bg-indigo-500 p-1 rounded">
+                      <Bookmark size={14} />
                   </div>
-              )}
-          </div>
-      </div>
-
-      {/* --- CONDITIONAL VIEWS BASED ON STATUS --- */}
-
-      {/* 1. ACADEMIC VIEW (Present or Late) */}
-      {isAcademicDay && (
-        <>
-            {/* Late Banner */}
-            {todayStatus === 'Late' && (
-                <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-100 dark:border-amber-900 p-3 rounded-xl flex items-center gap-3 text-amber-800 dark:text-amber-300 text-sm">
-                    <Clock size={18} />
-                    <span><strong>Better late than never!</strong> Let's get started.</span>
-                </div>
-            )}
-
-            {/* SCHEDULE SEQUENCE (With Breaks and Baton Passes) */}
-            <div className="space-y-8 animate-in slide-in-from-bottom-2 duration-300">
-                {scheduleSequence.map((item, idx) => {
-                    
-                    // RENDER BREAK CARD
-                    if (item.type === 'break') {
-                        return (
-                            <div key={`break-${idx}`} className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-2xl p-6 flex items-center justify-between relative overflow-hidden shadow-sm">
-                                <div className="flex items-center gap-4 relative z-10">
-                                    <div className="bg-amber-100 dark:bg-amber-800 p-3 rounded-full text-amber-600 dark:text-amber-200">
-                                        <Coffee size={24} />
-                                    </div>
-                                    <div>
-                                        <h3 className="font-bold text-amber-900 dark:text-amber-100 text-lg">The 20-Minute Reset</h3>
-                                        <p className="text-amber-700 dark:text-amber-300 text-xs font-bold uppercase tracking-wide">
-                                            Protocol: Sugar • Water • Movement
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="text-amber-900/10 dark:text-amber-100/10 absolute -right-4 -bottom-4">
-                                    <Timer size={100} />
-                                </div>
-                            </div>
-                        );
-                    }
-
-                    // RENDER SESSION
-                    const prev = scheduleSequence[idx-1];
-                    const isBatonPass = prev && prev.type === 'session' && prev.teacher !== item.teacher;
-                    const lessons = item.lessons as { subject: string, plan: LessonPlan, icon: any }[];
-
-                    return (
-                        <div key={`session-${idx}`} className="space-y-4">
-                        
-                        {isBatonPass && (
-                            <div className="flex justify-center relative z-10">
-                                <div className="bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300 text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-white dark:border-slate-900 shadow-sm flex items-center gap-2">
-                                    <Users size={12} /> The Handoff
-                                </div>
-                            </div>
-                        )}
-
-                        <div className="bg-slate-50 dark:bg-slate-950/30 rounded-2xl border border-slate-100 dark:border-slate-800 p-6">
-                            <div className="flex items-center gap-3 mb-4">
-                                <div className="bg-white dark:bg-slate-800 p-2 rounded-full shadow-sm">
-                                    <User size={20} className="text-indigo-500" />
-                                </div>
-                                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-                                    {item.teacher}'s Session
-                                </h3>
-                                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider bg-white dark:bg-slate-900 px-2 py-1 rounded border border-slate-100 dark:border-slate-800">
-                                    {item.duration} mins est.
-                                </span>
-                            </div>
-                            
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {lessons.map((lessonData, i) => (
-                                    <LessonCard 
-                                        key={i}
-                                        plan={lessonData.plan} 
-                                        type={lessonData.subject} 
-                                        icon={lessonData.icon} 
-                                        time={lessonData.plan.duration} 
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                        </div>
-                    );
-                })}
-            </div>
-
-            {/* Friday Board Meeting */}
-            {dayData.fridayMeeting && (
-                <div className="mt-4">
-                    <div className="relative group">
-                        <button 
-                            onClick={() => setShowAssessmentModal(true)}
-                            className="w-full bg-slate-900 dark:bg-slate-800 rounded-3xl p-8 text-white shadow-xl relative overflow-hidden text-left border border-slate-700 active:scale-[0.98] transition-all group"
-                        >
-                            <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500 rounded-full blur-[100px] opacity-20 group-hover:opacity-30 transition-opacity"></div>
-                            
-                            <div className="relative z-10 flex flex-col gap-8">
-                                <div className="flex-1 w-full">
-                                    <div className="flex items-center gap-2 mb-4">
-                                        <Mic size={20} className="text-amber-400" />
-                                        <h4 className="font-bold text-amber-400 uppercase tracking-wider text-xs">Director's Protocol</h4>
-                                    </div>
-                                    <h3 className="text-3xl font-bold mb-3 text-white">The Weekly Assessment</h3>
-                                    <p className="text-slate-400 text-sm mb-6 max-w-lg">
-                                        Generate the "One-Page" test script and student sheet based on this week's progress.
-                                    </p>
-                                    
-                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 w-full">
-                                    <div className="bg-slate-800 p-4 rounded-xl border border-slate-700">
-                                        <div className="text-[10px] uppercase text-slate-500 font-bold mb-1 flex items-center gap-1"><Calculator size={10} /> Maths Check</div>
-                                        <div className="text-sm font-bold text-slate-200">{dayData.fridayMeeting.mathsCheck[0]}</div>
-                                    </div>
-                                    <div className="bg-slate-800 p-4 rounded-xl border border-slate-700">
-                                        <div className="text-[10px] uppercase text-slate-500 font-bold mb-1 flex items-center gap-1"><BookOpen size={10} /> Literacy Check</div>
-                                        <div className="text-sm font-bold text-slate-200">{dayData.fridayMeeting.literacyCheck[0]}</div>
-                                    </div>
-                                    <div className="bg-slate-800 p-4 rounded-xl border border-slate-700">
-                                        <div className="text-[10px] uppercase text-emerald-500 font-bold mb-1 flex items-center gap-1"><Briefcase size={10} /> Life Skills (EF)</div>
-                                        <div className="text-sm font-bold text-white">{dayData.fridayMeeting.lifeSkillsCheck?.[0] || "Pack Bag"}</div>
-                                    </div>
-                                    </div>
-
-                                    <div className="bg-white/10 p-6 rounded-2xl backdrop-blur-sm border border-white/10 w-full mb-6">
-                                    <div className="text-[10px] font-bold text-slate-400 uppercase mb-2">Debate Topic</div>
-                                    <p className="text-xl font-medium text-white italic leading-snug">"{dayData.fridayMeeting.debateTopic}"</p>
-                                    </div>
-                                    
-                                    <div className="flex items-center gap-2 text-sm font-bold text-white bg-indigo-600 w-fit px-6 py-3 rounded-xl hover:bg-indigo-500 transition-colors">
-                                        <Sparkles size={16} /> Open Assessment Command Center <ArrowRight size={16} />
-                                    </div>
-                                </div>
-                            </div>
-                        </button>
-                    </div>
-                </div>
-            )}
-
-            {/* Progress Bar */}
-            <div className={`p-4 rounded-xl border shadow-sm transition-colors duration-500 ${
-                isWinning 
-                    ? 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800' 
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
-            }`}>
-                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-widest mb-2 px-1">
-                    <div className="flex items-center gap-2">
-                        <span className={isWinning ? 'text-amber-700 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500'}>
-                        {isWinning ? 'Elite Standard Achieved (80% Rule)' : 'Daily Completion'}
-                        </span>
-                        {isWinning && <Sunset size={14} className="text-amber-500" />}
-                    </div>
-                    <span className={isWinning ? 'text-amber-700 dark:text-amber-400' : 'text-slate-600 dark:text-slate-400'}>{dailyPercentage}%</span>
-                </div>
-                
-                <div className="h-4 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden relative">
-                    <div className="absolute top-0 left-[80%] h-full w-0.5 bg-slate-300 dark:bg-slate-600 z-10" title="The 80% Goal"></div>
-                    
-                    <div 
-                        className={`h-full transition-all duration-700 ease-out ${
-                            isWinning ? 'bg-gradient-to-r from-amber-400 to-amber-600' : 'bg-indigo-500'
-                        }`} 
-                        style={{ width: `${dailyPercentage}%` }}
-                    ></div>
-                </div>
-                {isWinning && (
-                    <p className="text-[10px] text-amber-600 dark:text-amber-500 mt-2 font-medium text-center">
-                        Burnout Prevention Active: You have done enough to win today. Rest is productive.
-                    </p>
-                )}
-            </div>
-        </>
-      )}
-
-      {/* 2. ALTERNATIVE MODES (Absent/Sick/Life Learning) */}
-      {!isAcademicDay && (
-          <div className="flex flex-col gap-6 h-full">
-              {/* Status Header */}
-              <div className={`border rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-4 ${
-                  todayStatus === 'Life Learning'
-                    ? 'bg-sky-50 dark:bg-sky-950/30 border-sky-100 dark:border-sky-900'
-                    : todayStatus === 'Absent' || todayStatus === 'Sick'
-                    ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-100 dark:border-rose-900'
-                    : 'bg-blue-50 dark:bg-blue-950/30 border-blue-100 dark:border-blue-900'
-              }`}>
-                  <div className="flex items-center gap-4">
-                      <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                          todayStatus === 'Life Learning'
-                            ? 'bg-sky-100 dark:bg-sky-900/50 text-sky-600 dark:text-sky-400'
-                            : 'bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-400'
-                      }`}>
-                          {todayStatus === 'Sick' ? <Thermometer size={24} /> 
-                           : todayStatus === 'Life Learning' ? <Map size={24} /> 
-                           : todayStatus === 'Holiday' ? <Plane size={24} /> 
-                           : <X size={24} />}
-                      </div>
-                      <div>
-                          <h2 className={`text-lg font-bold ${
-                              todayStatus === 'Life Learning' ? 'text-sky-900 dark:text-sky-200' : 'text-rose-800 dark:text-rose-200'
-                          }`}>
-                              {todayStatus === 'Life Learning' ? 'Real World Protocol' 
-                               : todayStatus === 'Absent' ? 'Day Off'
-                               : todayStatus}
-                          </h2>
-                          <p className={`text-sm ${
-                              todayStatus === 'Life Learning' ? 'text-sky-700 dark:text-sky-300' : 'text-rose-600 dark:text-rose-300'
-                          }`}>
-                              {todayStatus === 'Life Learning' ? 'Valid academic day. Learning happens everywhere.' : 'No rigorous academics required today.'}
-                          </p>
-                      </div>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-300">Curriculum Bookmark</span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                      <h4 className="text-xs font-bold text-indigo-400 uppercase mb-1">
+                          Mathematics ({mathsBook})
+                      </h4>
+                      {nextMaths ? (
+                          <>
+                              <p className="text-sm font-bold leading-tight pr-4">{nextMaths.title}</p>
+                              <p className="text-[10px] text-indigo-200/70 mt-1 italic pr-2 leading-relaxed">{nextMaths.objective}</p>
+                          </>
+                      ) : (
+                          <div className="flex items-center gap-2 text-emerald-300 bg-emerald-900/30 p-2 rounded-lg w-fit">
+                              <CheckCircle2 size={14} /> <span className="text-xs font-bold">Week Complete</span>
+                          </div>
+                      )}
+                  </div>
+                  <div className="border-t md:border-t-0 md:border-l border-indigo-800 pt-3 md:pt-0 md:pl-4">
+                      <h4 className="text-xs font-bold text-indigo-400 uppercase mb-1">
+                          Literacy Focus
+                      </h4>
+                      {nextLiteracy ? (
+                          <>
+                              <p className="text-sm font-bold leading-tight pr-4">{nextLiteracy.title}</p>
+                              <p className="text-[10px] text-indigo-200/70 mt-1 italic pr-2 leading-relaxed">{nextLiteracy.objective}</p>
+                          </>
+                      ) : (
+                          <div className="flex items-center gap-2 text-emerald-300 bg-emerald-900/30 p-2 rounded-lg w-fit">
+                              <CheckCircle2 size={14} /> <span className="text-xs font-bold">Week Complete</span>
+                          </div>
+                      )}
                   </div>
               </div>
-
-              {/* LIFE LEARNING LOG */}
-              {todayStatus === 'Life Learning' && (
-                  <div className="bg-white dark:bg-slate-900 p-8 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col items-center text-center">
-                      <div className="w-20 h-20 bg-sky-100 dark:bg-sky-900/30 rounded-full flex items-center justify-center text-sky-600 dark:text-sky-400 mb-6">
-                          <Globe size={40} />
-                      </div>
-                      <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Log Real World Learning</h3>
-                      <p className="text-slate-500 max-w-lg mb-8">
-                          Did she calculate currency exchange? Read airport gate signs? Navigate a map? 
-                          <strong> That counts.</strong> Enter it below to validate this day in the Ledger.
-                      </p>
-                      
-                      <div className="w-full max-w-xl">
-                          <textarea 
-                             className="w-full p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500 focus:outline-none h-32"
-                             placeholder="e.g. Navigated to Gate B42 by reading signs. Counted coins for a snack."
-                          ></textarea>
-                          <button className="mt-4 w-full bg-sky-600 text-white font-bold py-3 rounded-xl hover:bg-sky-700 transition-colors shadow-lg active:scale-95">
-                              Log & Complete Day
-                          </button>
-                      </div>
-                  </div>
-              )}
-
-              {/* SICK DAY RECOVERY */}
-              {todayStatus === 'Sick' && (
-                  <div className="grid md:grid-cols-2 gap-6">
-                      <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-100 dark:border-slate-800">
-                          <div className="flex items-center gap-3 mb-4">
-                              <div className="p-2 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 rounded-lg">
-                                  <Headphones size={20} />
-                              </div>
-                              <h3 className="font-bold text-slate-800 dark:text-white">Audio Learning</h3>
-                          </div>
-                          <p className="text-sm text-slate-500 mb-4">Keep the mind active without eye strain. Listen to a chapter of Story of the World.</p>
-                      </div>
-
-                      <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-100 dark:border-slate-800">
-                          <div className="flex items-center gap-3 mb-4">
-                              <div className="p-2 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-lg">
-                                  <Tv size={20} />
-                              </div>
-                              <h3 className="font-bold text-slate-800 dark:text-white">Visual Learning</h3>
-                          </div>
-                          <p className="text-sm text-slate-500 mb-4">High-quality educational documentary. No cartoons.</p>
-                      </div>
-                  </div>
-              )}
           </div>
+      </div>
+
+      {/* Register Toggle */}
+      <div className="shrink-0 flex justify-between items-center bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div className="flex items-center gap-3">
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-2 hidden sm:inline-block">Morning Register</span>
+              <button onClick={() => handleStatusChange('Present')} className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${todayStatus === 'Present' ? 'bg-emerald-500 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800'}`}><Check size={20} /></button>
+              <button onClick={() => handleStatusChange('Late')} className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${todayStatus === 'Late' ? 'bg-amber-500 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800'}`}><Circle size={18} /></button>
+              <button onClick={() => handleStatusChange('Absent')} className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${['Absent', 'Sick', 'Holiday'].includes(todayStatus) ? 'bg-rose-500 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800'}`}><X size={20} /></button>
+          </div>
+          <button onClick={() => setShowAttendanceMenu(!showAttendanceMenu)} className="text-[10px] font-bold uppercase text-slate-400 px-3">Options</button>
+      </div>
+
+      {isAcademicDay && (
+        <div className="pl-2 flex-1">
+            {scheduleSequence.map((item, idx) => (
+                item.type === 'break' 
+                    ? <BreakRow key={idx} item={item} />
+                    : <LessonRow key={idx} item={item} />
+            ))}
+            
+            {/* CAR SCHOOL SECTION (HISTORY) */}
+            {dayData.history && (
+                <div className="mt-8 border-t-2 border-dashed border-slate-200 dark:border-slate-800 pt-6">
+                    <div className="flex items-center gap-2 mb-4 text-slate-400 uppercase text-xs font-bold tracking-widest">
+                        <Car size={16} /> Audio & Commute
+                    </div>
+                    <div 
+                        onClick={() => onSelectLesson(dayData.history!, 'history')}
+                        className="bg-slate-100 dark:bg-slate-800/50 rounded-xl p-4 flex items-center gap-4 cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
+                    >
+                        <div className="bg-indigo-100 dark:bg-indigo-900/50 p-3 rounded-full text-indigo-600 dark:text-indigo-400">
+                            <Headphones size={20} />
+                        </div>
+                        <div>
+                            <h4 className="font-bold text-slate-900 dark:text-white">History: {dayData.history.title}</h4>
+                            <p className="text-xs text-slate-500">Passive Listening • No Desk Required</p>
+                        </div>
+                        <Play size={16} className="ml-auto text-slate-400" />
+                    </div>
+                </div>
+            )}
+
+            {dayData.fridayMeeting && (
+                <button onClick={() => setShowAssessmentModal(true)} className="w-full mt-8 bg-slate-900 rounded-3xl p-8 text-white border border-slate-700 text-left">
+                    <h3 className="text-3xl font-bold mb-3">Weekly Review</h3>
+                    <p className="text-slate-400 mb-6 italic">"{dayData.fridayMeeting.debateTopic}"</p>
+                    <div className="flex items-center gap-2 text-sm font-bold bg-indigo-600 w-fit px-6 py-3 rounded-xl"><Sparkles size={16} /> Open Assessment <ArrowRight size={16} /></div>
+                </button>
+            )}
+        </div>
       )}
 
+      {/* Progress Footer */}
+      <div className={`shrink-0 p-4 rounded-xl border ${isWinning ? 'bg-amber-50 border-amber-200' : 'bg-white dark:bg-slate-900 border-slate-200'}`}>
+          <div className="flex justify-between text-[10px] font-bold uppercase mb-2">
+              <span className={isWinning ? 'text-amber-700' : 'text-slate-400'}>{isWinning ? 'Elite Standard (80% Rule)' : 'Progress'}</span>
+              <span>{dailyPercentage}%</span>
+          </div>
+          <div className="h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div className={`h-full transition-all duration-700 ${isWinning ? 'bg-amber-500' : 'bg-indigo-500'}`} style={{ width: `${dailyPercentage}%` }}></div>
+          </div>
+      </div>
     </div>
   );
 };

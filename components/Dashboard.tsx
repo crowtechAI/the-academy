@@ -53,7 +53,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ ledger, onNavigate, onSetW
       {/* 2. Roadmap Header Section */}
       <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-800 relative overflow-hidden transition-colors duration-300">
         
-        {/* TOP TOGGLE: Bootcamp Mode - HIGHLIGHTED */}
+        {/* TOP TOGGLE: Term 1 Start - HIGHLIGHTED */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 border-b border-slate-100 dark:border-slate-800 pb-6">
             <div>
                 <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Academic Roadmap</h2>
@@ -66,19 +66,19 @@ export const Dashboard: React.FC<DashboardProps> = ({ ledger, onNavigate, onSetW
             </div>
 
             <button 
-                onClick={() => { onSetWeek("2026-02-09"); onNavigate(Tab.WEEKLY); }}
-                className="group relative flex items-center justify-between gap-4 bg-amber-100 dark:bg-amber-900/40 p-1.5 pr-4 rounded-full border-2 border-amber-400 dark:border-amber-600 hover:bg-amber-200 dark:hover:bg-amber-900/60 transition-all cursor-pointer w-full md:w-auto shadow-md"
+                onClick={() => { onSetWeek("2026-02-16"); onNavigate(Tab.WEEKLY); }}
+                className="group relative flex items-center justify-between gap-4 bg-indigo-100 dark:bg-indigo-900/40 p-1.5 pr-4 rounded-full border-2 border-indigo-400 dark:border-indigo-600 hover:bg-indigo-200 dark:hover:bg-indigo-900/60 transition-all cursor-pointer w-full md:w-auto shadow-md"
             >
                 {/* Pulse Animation for visibility */}
-                <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full animate-ping"></div>
-                <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"></div>
+                <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full animate-ping"></div>
+                <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full"></div>
 
-                <div className="bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider group-hover:text-amber-700 transition-colors">
+                <div className="bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider group-hover:text-indigo-700 transition-colors">
                     Start Here
                 </div>
-                <div className="flex items-center gap-2 text-xs font-bold text-amber-800 dark:text-amber-200 uppercase tracking-wider transition-colors">
-                    <Tent size={14} />
-                    <span>Bootcamp Protocol</span>
+                <div className="flex items-center gap-2 text-xs font-bold text-indigo-800 dark:text-indigo-200 uppercase tracking-wider transition-colors">
+                    <BookOpen size={14} />
+                    <span>Begin Term 1</span>
                     <ArrowRight size={14} />
                 </div>
             </button>

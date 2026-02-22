@@ -52,9 +52,9 @@ const App: React.FC = () => {
   };
 
   // DYNAMIC DATE INITIALIZATION
-  // Starts on today's actual date
+  // Starts on the Academy Start Date (2026-02-16) - Dimensions 1A Launch
   const [currentDate, setCurrentDate] = useState(() => {
-     return new Date().toISOString().split('T')[0];
+     return "2026-02-16";
   });
   
   const [activeLesson, setActiveLesson] = useState<{plan: LessonPlan, type: string} | null>(null);
@@ -167,7 +167,7 @@ const App: React.FC = () => {
             <header className="shrink-0 px-6 py-6 md:px-10 md:py-8 flex flex-col md:flex-row md:justify-between md:items-end gap-4 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm z-10 border-b border-slate-100 dark:border-slate-800/50 md:border-none">
                 <div>
                     <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">
-                        {view === 'home' && "Phase 1 • Daily Operations"}
+                        {view === 'home' && "Phase 1 • Dimensions 1A"}
                         {view === 'map' && "Academic Trajectory"}
                         {view === 'coach' && "AI Assessment Engine"}
                         {view === 'records' && "Compliance & Transcripts"}
@@ -246,7 +246,7 @@ const App: React.FC = () => {
             ref={scrollContainerRef}
             className="flex-1 overflow-y-auto overflow-x-hidden p-6 md:p-10 no-scrollbar relative"
         >
-            <div className="max-w-7xl mx-auto h-full">
+            <div className="max-w-7xl mx-auto min-h-full">
                 {activeLesson ? (
                 <FocusMode 
                     lesson={activeLesson.plan}
@@ -257,7 +257,7 @@ const App: React.FC = () => {
                     onExit={() => setActiveLesson(null)}
                 />
                 ) : (
-                <div className="pb-24 md:pb-0 h-full">
+                <div className="pb-24 md:pb-0 min-h-full">
                     {view === 'home' && (
                     <DailyPath 
                         dayData={todayData} 

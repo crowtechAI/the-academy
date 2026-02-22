@@ -1,8 +1,9 @@
 
 import React, { useState, useRef } from 'react';
 import { LessonPlan, StudentLedger } from '../types';
-import { ArrowLeft, Check, Sparkles, AlertTriangle, Printer, Volume2, Mic, X, User, CheckSquare, Square, FileText, Loader2, RefreshCw, ExternalLink } from 'lucide-react';
-import { generateWorksheetHTML, generateSpeech } from '../services/geminiService';
+import { ArrowLeft, Check, Sparkles, AlertTriangle, Printer, Volume2, Mic, X, User, CheckSquare, Square, FileText, Loader2, RefreshCw, ExternalLink, Camera, Upload, MessageCircle, Eye, MousePointer2 } from 'lucide-react';
+import { generateWorksheetHTML, generateSpeech, analyzeSessionEvidence } from '../services/geminiService';
+import { uploadFile } from '../services/blobService';
 
 interface FocusModeProps {
   lesson: LessonPlan;
@@ -19,6 +20,11 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
   const [loading, setLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState<string | null>(null);
 
+  // Evidence Upload State
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [sessionAnalysis, setSessionAnalysis] = useState<string | null>(null);
+
   // Audio Cache Refs
   const audioCache = useRef<Map<string, AudioBuffer>>(new Map());
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -27,6 +33,9 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
   const progressKey = `${date}-${type}`;
   const currentProgress = ledger.progressData[progressKey] || [];
   
+  // Existing Session Evidence
+  const existingEvidence = ledger.dailyEvidence?.[progressKey];
+
   // Determine Instructor
   const getInstructor = () => {
       const faculty = ledger.faculty;
@@ -65,6 +74,56 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
         alert("Could not generate worksheet. Please try again.");
     }
     setLoading(false);
+  };
+
+  // EVIDENCE HANDLER: Upload & Analyze
+  const handleEvidenceUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+      const files = event.target.files;
+      if (files && files.length > 0) {
+          setIsUploading(true);
+          setSessionAnalysis(null);
+          
+          try {
+              // 1. Upload to Blob
+              const uploadedUrls: string[] = [];
+              for (let i = 0; i < files.length; i++) {
+                  const url = await uploadFile(files[i]);
+                  if (url) uploadedUrls.push(url);
+              }
+
+              if (uploadedUrls.length > 0) {
+                  // 2. Trigger Micro-Analysis
+                  const analysis = await analyzeSessionEvidence(lesson.title, lesson.objective, uploadedUrls, ledger);
+                  
+                  // 3. Save to Ledger (dailyEvidence)
+                  const newEvidenceEntry = {
+                      images: uploadedUrls,
+                      analysis: analysis,
+                      grade: "Reviewed",
+                      timestamp: Date.now()
+                  };
+
+                  onComplete({
+                      ...ledger,
+                      dailyEvidence: {
+                          ...ledger.dailyEvidence,
+                          [progressKey]: newEvidenceEntry
+                      },
+                      // Also add to global gallery for backup
+                      gallery: [...uploadedUrls, ...ledger.gallery],
+                      portfolioEntries: ledger.portfolioEntries + uploadedUrls.length
+                  });
+
+                  setSessionAnalysis(analysis);
+              }
+          } catch (e) {
+              console.error("Upload error", e);
+              alert("Failed to upload/analyze evidence.");
+          } finally {
+              setIsUploading(false);
+          }
+      }
+      if (event.target) event.target.value = '';
   };
 
   // Helper for PCM Decoding
@@ -184,6 +243,63 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
     }
   };
 
+  // SCRIPT PARSER: Renders distinct UI for Parent Actions vs Dialogue
+  const renderScriptStep = (text: string, isChecked: boolean) => {
+      // Regex to detect prefixes like "SAY:", "DO:", "CHECK:", "ASK:"
+      // Supports optional numbering like "1. SAY:"
+      const sayMatch = text.match(/^(?:\d+\.\s*)?(SAY|ASK|SPEAK):\s*(.*)/i);
+      const doMatch = text.match(/^(?:\d+\.\s*)?(DO|ACTION|CONCRETE|PICTORIAL|ABSTRACT|STEP):\s*(.*)/i);
+      const checkMatch = text.match(/^(?:\d+\.\s*)?(CHECK|LOOK FOR|WATCH|TIP|NOTE):\s*(.*)/i);
+
+      if (sayMatch) {
+          const type = sayMatch[1].toUpperCase();
+          const content = sayMatch[2];
+          return (
+              <div className={`flex flex-col gap-1 w-full ${isChecked ? 'opacity-50' : ''}`}>
+                  <div className="flex items-center gap-2 text-[10px] font-bold text-indigo-500 uppercase tracking-wider">
+                      <MessageCircle size={10} /> {type === 'ASK' ? 'Ask Her' : 'Say to Her'}
+                  </div>
+                  <div className="font-serif text-lg text-indigo-900 dark:text-indigo-100 italic bg-indigo-50 dark:bg-indigo-900/30 p-3 rounded-tr-xl rounded-br-xl rounded-bl-xl border-l-4 border-indigo-400">
+                      "{content}"
+                  </div>
+              </div>
+          );
+      }
+
+      if (doMatch) {
+          const type = doMatch[1].toUpperCase();
+          const content = doMatch[2];
+          return (
+              <div className={`flex flex-col gap-1 w-full ${isChecked ? 'opacity-50' : ''}`}>
+                  <div className="flex items-center gap-2 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                      <MousePointer2 size={10} /> {type === 'DO' ? 'Action' : type}
+                  </div>
+                  <div className="font-medium text-slate-800 dark:text-slate-200">
+                      {content}
+                  </div>
+              </div>
+          );
+      }
+
+      if (checkMatch) {
+          const type = checkMatch[1].toUpperCase();
+          const content = checkMatch[2];
+          return (
+              <div className={`flex flex-col gap-1 w-full ${isChecked ? 'opacity-50' : ''}`}>
+                  <div className="flex items-center gap-2 text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+                      <Eye size={10} /> {type === 'CHECK' ? 'Observe' : type}
+                  </div>
+                  <div className="text-sm bg-amber-50 dark:bg-amber-900/20 p-2 rounded text-slate-700 dark:text-slate-300 border border-amber-100 dark:border-amber-800/50">
+                      {content}
+                  </div>
+              </div>
+          );
+      }
+
+      // Fallback for plain text
+      return <span className={`text-base leading-relaxed ${isChecked ? 'text-slate-500 line-through' : 'text-slate-800 dark:text-slate-200'}`}>{text}</span>;
+  };
+
   const isAllComplete = lesson.script.length > 0 && currentProgress.length === lesson.script.length;
 
   return (
@@ -299,10 +415,10 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
                </div>
             )}
 
-            {/* THE CHECKLIST (Full View) */}
+            {/* THE SCRIPT (Improved Visual Parsing) */}
             <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4 pl-1">Action Plan</h3>
-                <div className="space-y-3">
+                <div className="space-y-4">
                     {lesson.script.map((stepText, idx) => {
                         const isChecked = currentProgress.includes(idx);
                         return (
@@ -311,7 +427,7 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
                                 onClick={() => toggleStep(idx)}
                                 className={`flex items-start gap-4 p-4 rounded-xl border transition-all cursor-pointer group ${
                                     isChecked 
-                                        ? 'bg-emerald-50 dark:bg-emerald-950/20 border-emerald-100 dark:border-emerald-900/50' 
+                                        ? 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800' 
                                         : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700 shadow-sm'
                                 }`}
                             >
@@ -319,10 +435,9 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
                                     {isChecked ? <CheckSquare size={24} /> : <Square size={24} />}
                                 </div>
                                 
+                                {/* RENDER PARSED SCRIPT */}
                                 <div className="flex-1">
-                                    <p className={`text-base leading-relaxed ${isChecked ? 'text-slate-500 dark:text-slate-500 line-through decoration-slate-300' : 'text-slate-800 dark:text-slate-200'}`}>
-                                        {stepText}
-                                    </p>
+                                    {renderScriptStep(stepText, isChecked)}
                                 </div>
                             </div>
                         );
@@ -351,6 +466,76 @@ export const FocusMode: React.FC<FocusModeProps> = ({ lesson, type, date, ledger
                     </div>
                 </div>
             )}
+
+            {/* EVIDENCE UPLOAD SECTION (NEW) */}
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                        <Camera size={14} /> Verify Work
+                    </h3>
+                    {existingEvidence && (
+                        <span className="text-[10px] bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 px-2 py-1 rounded-full font-bold">
+                            Verified
+                        </span>
+                    )}
+                </div>
+
+                <div className="flex flex-col gap-4">
+                    {/* ANALYSIS DISPLAY */}
+                    {(sessionAnalysis || existingEvidence?.analysis) && (
+                        <div className="p-4 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/50 rounded-xl mb-2 animate-in fade-in zoom-in">
+                            <div className="flex items-start gap-3">
+                                <div className="p-2 bg-emerald-100 dark:bg-emerald-900/50 rounded-full text-emerald-600 dark:text-emerald-400 shrink-0">
+                                    <Check size={16} />
+                                </div>
+                                <div>
+                                    <h4 className="text-sm font-bold text-emerald-800 dark:text-emerald-200 mb-1">Director's Analysis</h4>
+                                    <p className="text-sm text-emerald-700 dark:text-emerald-300 leading-relaxed">
+                                        {sessionAnalysis || existingEvidence?.analysis}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* IMAGE PREVIEW */}
+                    {existingEvidence?.images && existingEvidence.images.length > 0 && (
+                        <div className="flex gap-2 overflow-x-auto pb-2">
+                            {existingEvidence.images.map((img, idx) => (
+                                <img key={idx} src={img} className="h-20 w-20 object-cover rounded-lg border border-slate-200 dark:border-slate-700" alt="Work" />
+                            ))}
+                        </div>
+                    )}
+
+                    {/* UPLOAD BUTTON */}
+                    <input 
+                        type="file" 
+                        ref={fileInputRef} 
+                        className="hidden" 
+                        accept="image/*" 
+                        multiple 
+                        onChange={handleEvidenceUpload} 
+                    />
+                    
+                    <button 
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isUploading}
+                        className="w-full border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-4 flex flex-col items-center justify-center gap-2 hover:border-indigo-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all text-slate-400"
+                    >
+                        {isUploading ? (
+                            <>
+                                <Loader2 size={24} className="animate-spin text-indigo-500" />
+                                <span className="text-xs font-bold text-indigo-500">Analyzing...</span>
+                            </>
+                        ) : (
+                            <>
+                                <Upload size={24} />
+                                <span className="text-xs font-bold">Upload & Check Work</span>
+                            </>
+                        )}
+                    </button>
+                </div>
+            </div>
 
         </div>
       </div>

@@ -1,7 +1,8 @@
 
-import React, { useRef } from 'react';
+import React, { useRef, useMemo } from 'react';
 import { StudentLedger } from '../types';
-import { User, GraduationCap, Save, Download, Upload, Users, Calculator, BookOpen, PenTool, Globe, Image as ImageIcon, FlaskConical } from 'lucide-react';
+import { INITIAL_LEDGER } from '../constants';
+import { User, GraduationCap, Save, Download, Upload, Users, Calculator, BookOpen, PenTool, Globe, Image as ImageIcon, FlaskConical, Database, HardDrive, FileJson, ShieldCheck } from 'lucide-react';
 
 interface SettingsProps {
   ledger: StudentLedger;
@@ -13,6 +14,20 @@ export const SettingsView: React.FC<SettingsProps> = ({ ledger, onUpdate }) => {
 
   const headStem = ledger.heads?.stem || "Dad";
   const headHumanities = ledger.heads?.humanities || "Mum";
+
+  // Calculate Data Stats for Transparency
+  const dataStats = useMemo(() => {
+      const dailyLogs = Object.keys(ledger.dailyEvidence || {}).length;
+      const reports = ledger.history?.length || 0;
+      const photos = ledger.gallery?.length || 0;
+      const settingsConfigured = ledger.studentName !== "Mia" || ledger.phase !== "Phase 1: Foundations";
+      
+      // Calculate roughly the size
+      const sizeBytes = new Blob([JSON.stringify(ledger)]).size;
+      const sizeKB = Math.round(sizeBytes / 1024);
+      
+      return { dailyLogs, reports, photos, sizeKB, settingsConfigured };
+  }, [ledger]);
 
   const handleChange = (key: keyof StudentLedger, value: string) => {
     onUpdate({
@@ -41,18 +56,29 @@ export const SettingsView: React.FC<SettingsProps> = ({ ledger, onUpdate }) => {
     });
   };
 
-  // Manual Export
+  // Manual Export - Robust Blob Implementation
   const handleExport = () => {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(ledger));
+      // Use Blob to handle large amounts of image data (Daily Evidence & Portfolio)
+      // Pretty print (null, 2) for human readability if needed
+      const dataStr = JSON.stringify(ledger, null, 2);
+      const blob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      
       const downloadAnchorNode = document.createElement('a');
-      downloadAnchorNode.setAttribute("href", dataStr);
-      downloadAnchorNode.setAttribute("download", `academy_ledger_${new Date().toISOString().split('T')[0]}.json`);
+      downloadAnchorNode.setAttribute("href", url);
+      
+      // Granular Timestamp for version control
+      const date = new Date();
+      const timestamp = date.toISOString().replace(/[:.]/g, '-');
+      downloadAnchorNode.setAttribute("download", `academy_FULL_backup_${timestamp}.json`);
+      
       document.body.appendChild(downloadAnchorNode);
       downloadAnchorNode.click();
-      downloadAnchorNode.remove();
+      document.body.removeChild(downloadAnchorNode);
+      URL.revokeObjectURL(url);
   };
 
-  // Manual Import
+  // Manual Import - Merges with Schema
   const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
       const file = event.target.files?.[0];
       if (!file) return;
@@ -64,15 +90,24 @@ export const SettingsView: React.FC<SettingsProps> = ({ ledger, onUpdate }) => {
               const importedData = JSON.parse(content);
               
               if (importedData.studentName && importedData.phase) {
-                  if(window.confirm("This will overwrite your current data. Are you sure?")) {
-                      onUpdate({ ...importedData, lastModified: Date.now() });
-                      alert("Data imported successfully!");
+                  const confirmMsg = `Restore data for ${importedData.studentName}?\n\nIncludes:\n- ${importedData.history?.length || 0} Reports\n- ${Object.keys(importedData.dailyEvidence || {}).length} Daily Analyses\n- ${importedData.gallery?.length || 0} Portfolio Items\n- Academy Settings & Faculty`;
+                  
+                  if(window.confirm(confirmMsg)) {
+                      // Merge with INITIAL_LEDGER to ensure any new schema fields (like dailyEvidence) 
+                      // are present even if the backup is older.
+                      const mergedLedger: StudentLedger = {
+                          ...INITIAL_LEDGER,
+                          ...importedData,
+                          lastModified: Date.now()
+                      };
+                      onUpdate(mergedLedger);
+                      alert("Full system restore complete. Daily analysis and settings updated.");
                   }
               } else {
-                  alert("Invalid file format.");
+                  alert("Invalid file format. Please use an official Academy backup file.");
               }
           } catch (error) {
-              alert("Error importing file.");
+              alert("Error reading backup file.");
           }
       };
       reader.readAsText(file);
@@ -83,30 +118,62 @@ export const SettingsView: React.FC<SettingsProps> = ({ ledger, onUpdate }) => {
     <div className="space-y-6 pb-20 pt-4">
         
         {/* DATA MANAGEMENT (Manual) */}
-        <div className="bg-slate-900 text-white p-6 rounded-2xl shadow-lg border border-slate-800 relative overflow-hidden">
-             <div className="absolute top-0 right-0 w-64 h-64 bg-slate-700 rounded-full blur-[80px] opacity-20"></div>
+        <div className="bg-slate-900 text-white p-6 rounded-3xl shadow-xl border border-slate-800 relative overflow-hidden">
+             <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500 rounded-full blur-[100px] opacity-10"></div>
              
-             <div className="flex items-start justify-between relative z-10">
+             <div className="flex items-start justify-between relative z-10 mb-6">
                 <div>
-                    <h2 className="text-xl font-bold mb-2 flex items-center gap-2">
-                        <Save size={24} className="text-emerald-400" /> Data Management
+                    <h2 className="text-xl font-bold mb-1 flex items-center gap-2">
+                        <Database size={20} className="text-emerald-400" /> Data Management
                     </h2>
-                    <p className="text-slate-400 text-sm mb-6 max-w-lg">
-                        Your data is stored locally on this device. Create a backup file to move progress between devices or keep it safe.
+                    <p className="text-slate-400 text-sm">
+                        Create a secure offline snapshot of the entire Academy ledger.
                     </p>
                 </div>
+                <div className="bg-slate-800 px-3 py-1 rounded-full border border-slate-700 flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                    <span className="text-xs font-mono text-emerald-400">System Healthy</span>
+                </div>
+             </div>
+
+             {/* Live Data Monitor */}
+             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 relative z-10">
+                 <div className="bg-slate-800/50 p-3 rounded-xl border border-slate-700/50">
+                     <div className="text-[10px] uppercase text-slate-500 font-bold mb-1">Reports</div>
+                     <div className="text-lg font-bold text-white flex items-center gap-2">
+                         <FileJson size={16} className="text-indigo-400" /> {dataStats.reports}
+                     </div>
+                 </div>
+                 <div className="bg-slate-800/50 p-3 rounded-xl border border-slate-700/50">
+                     <div className="text-[10px] uppercase text-slate-500 font-bold mb-1">Daily Logs</div>
+                     <div className="text-lg font-bold text-white flex items-center gap-2">
+                         <HardDrive size={16} className="text-amber-400" /> {dataStats.dailyLogs}
+                     </div>
+                 </div>
+                 <div className="bg-slate-800/50 p-3 rounded-xl border border-slate-700/50">
+                     <div className="text-[10px] uppercase text-slate-500 font-bold mb-1">Evidence</div>
+                     <div className="text-lg font-bold text-white flex items-center gap-2">
+                         <ImageIcon size={16} className="text-purple-400" /> {dataStats.photos}
+                     </div>
+                 </div>
+                 <div className="bg-slate-800/50 p-3 rounded-xl border border-slate-700/50">
+                     <div className="text-[10px] uppercase text-slate-500 font-bold mb-1">Settings</div>
+                     <div className="text-lg font-bold text-white flex items-center gap-2">
+                         <ShieldCheck size={16} className="text-emerald-400" /> {dataStats.settingsConfigured ? "Saved" : "Default"}
+                     </div>
+                 </div>
              </div>
 
              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 relative z-10">
                 <button 
                    onClick={handleExport}
-                   className="flex items-center justify-between p-4 bg-white text-slate-900 rounded-xl hover:bg-slate-100 transition-colors shadow-lg group active:scale-95"
+                   className="flex items-center justify-between p-4 bg-white text-slate-900 rounded-xl hover:bg-slate-100 transition-colors shadow-lg group active:scale-[0.98]"
                 >
                     <div>
                         <div className="font-bold text-sm mb-1 flex items-center gap-2">
-                            <Download size={18} /> Download Backup
+                            <Download size={18} /> Download Archive
                         </div>
-                        <div className="text-[10px] text-slate-500">Save JSON file</div>
+                        <div className="text-[10px] text-slate-500">JSON • {dataStats.sizeKB} KB</div>
                     </div>
                 </button>
 
@@ -120,13 +187,13 @@ export const SettingsView: React.FC<SettingsProps> = ({ ledger, onUpdate }) => {
                     />
                     <button 
                         onClick={() => fileInputRef.current?.click()}
-                        className="w-full flex items-center justify-between p-4 bg-slate-800 text-white border border-slate-700 rounded-xl hover:bg-slate-700 transition-colors shadow-md group active:scale-95"
+                        className="w-full flex items-center justify-between p-4 bg-slate-800 text-white border border-slate-700 rounded-xl hover:bg-slate-700 transition-colors shadow-md group active:scale-[0.98]"
                     >
                         <div>
                             <div className="font-bold text-sm mb-1 flex items-center gap-2">
-                                <Upload size={18} /> Load Backup
+                                <Upload size={18} /> Restore Archive
                             </div>
-                            <div className="text-[10px] text-slate-400">Restore from JSON</div>
+                            <div className="text-[10px] text-slate-400">Overwrite current ledger</div>
                         </div>
                     </button>
                 </div>

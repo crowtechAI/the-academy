@@ -16,23 +16,42 @@ export const INITIAL_LEDGER: StudentLedger = {
     handwriting: "Mum",
     science: "Dad",
     spanish: "Mum",
+    history: "Mum", // Default history to humanities
     portfolio: "Mum"
   },
-  // Baseline Assumptions for Day 1
-  symbolicFluency: "Static",        // Needs guiding hand, fist grip
-  conceptualLogic: "Concrete",      // Needs objects to count
-  linguisticPrecision: "Decoding",  // Can sound out slowly
-  cognitiveMaturity: "Responsive",  // Answers when asked
+  symbolicFluency: "Static",        
+  conceptualLogic: "Concrete",      
+  linguisticPrecision: "Decoding",  
+  cognitiveMaturity: "Responsive",  
   directorGrade: "Pending W1 Report",
   portfolioEntries: 0,
   gallery: [],
+  dailyEvidence: {},
   progressData: {},
   attendance: {},
   history: [],
-  inventory: []
+  inventory: [],
+  currentCurriculum: {
+    maths: {
+      book: "Dimensions 1A",
+      chapter: "Chapter 1: Numbers to 10",
+      nextLesson: "Lesson 1: Numbers to 10 (Page 2)",
+      notes: "Follow CPA Protocol: Objects -> Workbook -> Digit."
+    },
+    literacy: {
+      phase: "Phase 1: Single Phonograms",
+      completed: [],
+      nextFocus: "Phonogram A (3 sounds)",
+      notes: "Ensure she starts at 2 o'clock for circular letters."
+    },
+    enrichment: {
+      spanish: "Hola / Adios",
+      science: "Usborne Biology Ch 1"
+    }
+  }
 };
 
-// SHARED RUBRIC DEFINITIONS (Used in Portfolio & Assessment)
+// ... Rest of the file remains same ...
 export const RICH_RUBRIC_DEFINITIONS = {
   1: { // PHASE 1: FOUNDATIONS (Months 1-3)
     symbolicFluency: [
@@ -437,7 +456,7 @@ export const PROCUREMENT_DATA: ProcurementWave[] = [
       },
       { 
           id: "schofield_2", 
-          name: "Schofield & Sims Handwriting 2", 
+          name: "Skoldo Spanish Book 1", 
           category: "Literacy", 
           notes: "Joining letters",
           usage: "Transitioning from print to cursive joins."

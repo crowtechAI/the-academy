@@ -1,15 +1,55 @@
 
 import React, { useRef, useState, useMemo } from 'react';
-import { Camera, Send, Award, PenTool, Brain, Ear, Mic, Upload, Plus, CheckCircle, CheckCircle2, Loader2, Info, ChevronRight, AlertCircle, Video, FileText, ScrollText, Printer, Sparkles, GraduationCap, AlertTriangle, MessageSquare } from 'lucide-react';
+import { Camera, Send, Award, PenTool, Brain, Ear, Mic, Upload, Plus, CheckCircle2, Loader2, Info, ChevronRight, AlertCircle, Video, FileText, ScrollText, Printer, Sparkles, GraduationCap, AlertTriangle, MessageSquare } from 'lucide-react';
 import { StudentLedger, AssessmentRecord } from '../types';
 import { generateAssessmentHTML, evaluateEvidence } from '../services/geminiService';
 import { uploadFile } from '../services/blobService';
-import { RICH_RUBRIC_DEFINITIONS } from '../constants'; // Use centralized definitions
+import { RICH_RUBRIC_DEFINITIONS } from '../constants'; 
 
 interface PortfolioProps {
   ledger: StudentLedger;
   onUpdateLedger: (ledger: StudentLedger) => void;
 }
+
+// PLAIN ENGLISH TRANSLATION LAYER
+const RUBRIC_DISPLAY_MAP: Record<string, { title: string; question: string; levels: Record<string, { label: string; desc: string; color: string }> }> = {
+  symbolicFluency: {
+    title: "The Pencil (Handwriting)",
+    question: "How much help did she need?",
+    levels: {
+      'Static': { label: "Heavy Help", desc: "Guided hand • Fist grip • Reversals", color: "rose" },
+      'Developing': { label: "Getting There", desc: "Shaky • Self-corrects • Grip check", color: "amber" },
+      'Automatic': { label: "Pro", desc: "Fluid • Perfect grip • On the line", color: "emerald" }
+    }
+  },
+  conceptualLogic: {
+    title: "The Brain (Maths)",
+    question: "How did she solve it?",
+    levels: {
+      'Concrete': { label: "Used Stuff", desc: "Needed pasta, Lego, or fingers", color: "rose" },
+      'Pictorial': { label: "Used Pictures", desc: "Drew dots • Used Ten-Frame", color: "amber" },
+      'Abstract': { label: "Used Brain", desc: "Instant Mental Math", color: "emerald" }
+    }
+  },
+  linguisticPrecision: {
+    title: "The Reading",
+    question: "How did she read?",
+    levels: {
+      'Guessing': { label: "Guessing", desc: "Guessed from picture • Needed help", color: "rose" },
+      'Decoding': { label: "Sounding Out", desc: "Tapped sounds slowly • Got it eventually", color: "amber" },
+      'Fluent': { label: "Instant", desc: "Read immediately without tapping", color: "emerald" }
+    }
+  },
+  cognitiveMaturity: {
+    title: "The Behavior",
+    question: "How was her focus?",
+    levels: {
+      'Passive': { label: "Distracted", desc: "Needed prompts • Wiggling", color: "rose" },
+      'Responsive': { label: "Engaged", desc: "Followed instructions • Full sentences", color: "amber" },
+      'Articulate': { label: "Leader", desc: "Asked questions • Eye contact", color: "emerald" }
+    }
+  }
+};
 
 export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -78,7 +118,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
 
     // 1. Construct the Report Prompt
     const reportPrompt = `
-      **FRIDAY REPORT SUBMISSION**
+      **FRIDAY REPORT SUBMISSION (JSON MODE)**
       
       **Student:** ${ledger.studentName}
       **Phase:** ${ledger.phase} (Phase ID: ${currentPhaseId})
@@ -93,45 +133,61 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
       "${parentNote || "No notes provided."}"
       
       **EVIDENCE REVIEW:**
-      I have attached the latest work samples from the Evidence Locker.
+      I have attached the latest work samples (up to 40) from the Evidence Locker.
       
       **GRADING PROTOCOL (STRICT VISUAL AUDIT):**
       You are the Director. Do not trust the parent's rubric claims blindly. **You must verify them against the attached images.**
-      Also consider the parent's notes (e.g. if they mention the child was tired, be slightly more lenient but still honest).
+      Also consider the parent's notes.
       
       1. **VISUAL CHECK:** 
          - Look at the handwriting in the images. Is it actually "Automatic" (neat, on the line) or is it "Static" (messy, floating)?
          - Look at any maths work. Is the formation correct?
       
       2. **GRADING RULES:**
-         - **NO IMAGES ATTACHED:** Grade = **C- (Incomplete)**. Statement: "Submission rejected. No evidence provided."
-         - **IMAGES CONTRADICT RUBRIC:** If parent says "Green/Automatic" but image shows messy scribbles -> **Grade C**. Statement: "Downgraded: Evidence shows handwriting is still developing/messy."
+         - **NO IMAGES ATTACHED:** Grade = **C- (Incomplete)**.
+         - **IMAGES CONTRADICT RUBRIC:** If parent says "Green/Automatic" but image shows messy scribbles -> **Grade C**.
          - **IMAGES SUPPORT RUBRIC:** If work is high quality and matches claims -> **Grade A**.
       
-      **OUTPUT FORMAT (STRICT):**
-      GRADE: [Grade] (Do not use bold/markdown)
-      STATEMENT: [Specific comment] (Do not use bold/markdown)
+      **OUTPUT FORMAT:**
+      Return a RAW JSON object (no markdown formatting, no code blocks) with the following structure:
+      {
+        "grade": "e.g. A, B-",
+        "summary": "One sentence summary.",
+        "report": "A detailed forensic breakdown in Markdown format."
+      }
     `;
 
     // 2. Send to Director (AI) - NOW WITH EVIDENCE
     try {
         const response = await evaluateEvidence(reportPrompt, ledger);
         
-        // 3. Parse Response (Simple heuristic parsing) with Cleanup
-        const cleanResponse = response.replace(/\*\*/g, '').replace(/##/g, '').replace(/__/g, '');
-        
-        const gradeMatch = cleanResponse.match(/GRADE:\s*(.*)/i);
-        const statementMatch = cleanResponse.match(/STATEMENT:\s*(.*)/i);
+        let grade = "Pending";
+        let summary = response;
+        let report = response;
 
-        const newGrade = gradeMatch ? gradeMatch[1].trim() : "Pending";
-        const newStatement = statementMatch ? statementMatch[1].trim() : response;
+        // 3. Parse JSON Response
+        try {
+            const jsonStr = response.replace(/```json/g, '').replace(/```/g, '').trim();
+            const data = JSON.parse(jsonStr);
+            grade = data.grade || "Pending";
+            summary = data.summary || "No summary provided";
+            report = data.report || summary;
+        } catch (jsonError) {
+            // Fallback
+            const cleanResponse = response.replace(/\*\*/g, '').replace(/##/g, '');
+            const gradeMatch = cleanResponse.match(/GRADE:\s*(.*)/i);
+            const statementMatch = cleanResponse.match(/STATEMENT:\s*(.*)/i);
+            grade = gradeMatch ? gradeMatch[1].trim() : "Pending";
+            report = statementMatch ? statementMatch[1].trim() : response;
+            summary = report.slice(0, 100) + "...";
+        }
 
         // 4. Create History Record
         const newRecord: AssessmentRecord = {
           id: Date.now().toString(),
           date: new Date().toLocaleDateString(),
-          grade: newGrade,
-          statement: newStatement,
+          grade: grade,
+          statement: report, // Save detailed report
           parentNote: parentNote, // Persist the note
           pillars: {
             symbolicFluency: ledger.symbolicFluency,
@@ -144,11 +200,11 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
         // 5. Update Ledger with History
         onUpdateLedger({
             ...ledger,
-            directorGrade: `${newGrade} ${newStatement}`,
+            directorGrade: `${grade} ${summary}`,
             history: [newRecord, ...ledger.history] // Add to start of history array
         });
         
-        setFeedback(newStatement);
+        setFeedback(summary); // Just show summary on this screen
         setParentNote(""); // Clear note after submission
     } catch (error) {
         console.error("Grading failed", error);
@@ -196,8 +252,13 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
     }
   };
 
-  const PillarCard = ({ title, pillarKey, status, icon: Icon, description, scale }: any) => {
-    // Determine active index based on status
+  const PillarCard = ({ pillarKey, status, icon: Icon, scale }: any) => {
+    // USE PLAIN ENGLISH MAP
+    const friendlyData = RUBRIC_DISPLAY_MAP[pillarKey];
+    
+    // Determine active index based on status matching the scale
+    // Scale comes from RICH_RUBRIC_DEFINITIONS (technical)
+    // We map technical status to 0, 1, 2 index to find the friendly level
     const getActiveIndex = (s: string) => {
         if (scale[2].label === s) return 2; // Green
         if (scale[1].label === s) return 1; // Yellow
@@ -205,10 +266,12 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
     };
 
     const activeIdx = getActiveIndex(status);
+    const activeLevelKey = scale[activeIdx].label; // e.g. "Abstract"
+    const activeFriendly = friendlyData.levels[activeLevelKey]; // e.g. "Used Brain"
 
     return (
         <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm transition-all hover:shadow-md flex flex-col h-full">
-            <div className="flex items-center gap-3 mb-4">
+            <div className="flex items-center gap-3 mb-2">
                 <div className={`p-2 rounded-lg ${
                     activeIdx === 2 ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400' :
                     activeIdx === 1 ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400' :
@@ -217,55 +280,48 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
                     <Icon size={20} />
                 </div>
                 <div>
-                    <h3 className="font-bold text-slate-800 dark:text-white text-sm">{title}</h3>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wide">{description}</p>
+                    <h3 className="font-bold text-slate-800 dark:text-white text-sm">{friendlyData.title}</h3>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">{friendlyData.question}</p>
                 </div>
             </div>
 
             {/* Interactive Rubric Scale Visualizer */}
-            <div className="relative pt-2 pb-6">
-                <div className="h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full w-full absolute top-[14px]"></div>
-                <div className="flex justify-between relative z-10">
-                    {scale.map((level: any, idx: number) => (
-                        <button 
-                            key={idx} 
-                            onClick={() => updatePillar(pillarKey, level.label)}
-                            className="flex flex-col items-center gap-2 w-1/3 group focus:outline-none"
-                        >
-                            <div className={`w-8 h-8 rounded-full border-4 transition-all flex items-center justify-center bg-white dark:bg-slate-900 ${
-                                idx === activeIdx 
-                                    ? (idx === 0 ? 'border-rose-500 text-rose-500' : idx === 1 ? 'border-amber-500 text-amber-500' : 'border-emerald-500 text-emerald-500')
-                                    : 'border-slate-200 dark:border-slate-700 text-transparent hover:border-slate-300'
-                            }`}>
-                                <div className={`w-2.5 h-2.5 rounded-full ${idx === activeIdx ? 'bg-current' : 'bg-transparent'}`}></div>
-                            </div>
-                            <span className={`text-[10px] font-bold text-center transition-colors ${
-                                idx === activeIdx ? 'text-slate-900 dark:text-white' : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300'
-                            }`}>
-                                {level.label}
-                            </span>
-                        </button>
-                    ))}
+            <div className="relative pt-4 pb-2">
+                <div className="flex gap-2">
+                    {scale.map((level: any, idx: number) => {
+                        // Look up friendly label for this level
+                        const fLevel = friendlyData.levels[level.label];
+                        const isActive = idx === activeIdx;
+                        
+                        // Theme colors
+                        const theme = fLevel.color === 'emerald' 
+                            ? (isActive ? 'bg-emerald-500 text-white shadow-md' : 'bg-slate-50 dark:bg-slate-800 text-slate-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20')
+                            : fLevel.color === 'amber'
+                            ? (isActive ? 'bg-amber-500 text-white shadow-md' : 'bg-slate-50 dark:bg-slate-800 text-slate-400 hover:bg-amber-50 dark:hover:bg-amber-900/20')
+                            : (isActive ? 'bg-rose-500 text-white shadow-md' : 'bg-slate-50 dark:bg-slate-800 text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-900/20');
+
+                        return (
+                            <button 
+                                key={idx} 
+                                onClick={() => updatePillar(pillarKey, level.label)}
+                                className={`flex-1 py-3 rounded-xl text-xs font-bold transition-all flex flex-col items-center gap-1 ${theme}`}
+                            >
+                                <span>{fLevel.label}</span>
+                            </button>
+                        );
+                    })}
                 </div>
             </div>
             
-            {/* Detailed Criteria Box */}
-            <div className={`text-xs p-4 rounded-xl border mt-auto transition-colors duration-300 flex-1 ${
-                 activeIdx === 2 ? 'bg-emerald-50 dark:bg-emerald-950/20 text-emerald-900 dark:text-emerald-100 border-emerald-100 dark:border-emerald-900/50' :
-                 activeIdx === 1 ? 'bg-amber-50 dark:bg-amber-950/20 text-amber-900 dark:text-amber-100 border-amber-100 dark:border-amber-900/50' :
+            {/* Plain English Criteria Box */}
+            <div className={`mt-3 p-3 rounded-xl border text-center transition-colors duration-300 ${
+                 activeFriendly.color === 'emerald' ? 'bg-emerald-50 dark:bg-emerald-950/20 text-emerald-900 dark:text-emerald-100 border-emerald-100 dark:border-emerald-900/50' :
+                 activeFriendly.color === 'amber' ? 'bg-amber-50 dark:bg-amber-950/20 text-amber-900 dark:text-amber-100 border-amber-100 dark:border-amber-900/50' :
                  'bg-rose-50 dark:bg-rose-950/20 text-rose-900 dark:text-rose-100 border-rose-100 dark:border-rose-900/50'
             }`}>
-                <div className="font-bold uppercase tracking-wider mb-2 opacity-60 text-[10px] flex items-center gap-1">
-                    <Info size={10} /> Witnessed Evidence:
+                <div className="text-xs font-medium opacity-90 leading-relaxed">
+                    "{activeFriendly.desc}"
                 </div>
-                <ul className="space-y-2">
-                     {scale[activeIdx].criteria.map((c: string, i: number) => (
-                         <li key={i} className="flex items-start gap-2">
-                            <span className="mt-1.5 block w-1 h-1 rounded-full bg-current opacity-60 shrink-0"></span>
-                            <span className="leading-relaxed opacity-90">{c}</span>
-                         </li>
-                     ))}
-                </ul>
             </div>
         </div>
     );
@@ -458,35 +514,27 @@ export const Portfolio: React.FC<PortfolioProps> = ({ ledger, onUpdateLedger }) 
         
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             <PillarCard 
-                title="Symbolic Fluency" 
-                description="The Pencil"
-                icon={PenTool}
                 pillarKey="symbolicFluency"
                 status={ledger.symbolicFluency}
+                icon={PenTool}
                 scale={activeRubric.symbolicFluency}
             />
             <PillarCard 
-                title="Conceptual Logic" 
-                description="The Brain"
-                icon={Brain}
                 pillarKey="conceptualLogic"
                 status={ledger.conceptualLogic}
+                icon={Brain}
                 scale={activeRubric.conceptualLogic}
             />
             <PillarCard 
-                title="Linguistic Precision" 
-                description="The Ear"
-                icon={Ear}
                 pillarKey="linguisticPrecision"
                 status={ledger.linguisticPrecision}
+                icon={Ear}
                 scale={activeRubric.linguisticPrecision}
             />
             <PillarCard 
-                title="Cognitive Maturity" 
-                description="The Interview"
-                icon={Mic}
                 pillarKey="cognitiveMaturity"
                 status={ledger.cognitiveMaturity}
+                icon={Mic}
                 scale={activeRubric.cognitiveMaturity}
             />
         </div>

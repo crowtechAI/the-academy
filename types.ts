@@ -16,7 +16,7 @@ export interface AssessmentRecord {
   date: string;
   grade: string;
   statement: string;
-  parentNote?: string; // Context provided by parent during submission
+  parentNote?: string; 
   pillars: {
     symbolicFluency: string;
     conceptualLogic: string;
@@ -25,37 +25,63 @@ export interface AssessmentRecord {
   };
 }
 
+export interface SessionEvidence {
+  images: string[];
+  analysis: string;
+  grade: string;
+  timestamp: number;
+}
+
+export interface CurriculumState {
+  maths: {
+    book: string;
+    chapter: string;
+    nextLesson: string;
+    notes: string;
+  };
+  literacy: {
+    phase: string;
+    completed: string[];
+    nextFocus: string;
+    notes: string;
+  };
+  enrichment: {
+    spanish: string;
+    science: string;
+  };
+}
+
 export interface StudentLedger {
-  lastModified: number; // Timestamp for sync version control
+  lastModified: number;
   studentName: string;
   age: string;
   phase: string;
-  // Faculty Definitions (The People)
   heads: {
-    stem: string;       // e.g. "Dad"
-    humanities: string; // e.g. "Mum"
+    stem: string;
+    humanities: string;
   };
-  // Faculty Assignments (Specific Subject Mapping)
   faculty: {
     maths: string;       
     literacy: string;    
     handwriting: string; 
-    science: string;     // Split from Rotation
-    spanish: string;     // Split from Rotation
+    science: string;     
+    spanish: string;     
+    history: string; // NEW: Added history to faculty
     portfolio: string;   
   };
-  // The 4 Pillars of The Academy Rubric (Current Status)
   symbolicFluency: 'Static' | 'Developing' | 'Automatic';
   conceptualLogic: 'Concrete' | 'Pictorial' | 'Abstract';
   linguisticPrecision: 'Guessing' | 'Decoding' | 'Fluent';
   cognitiveMaturity: 'Passive' | 'Responsive' | 'Articulate';
-  directorGrade: string; // Latest Grade
+  directorGrade: string;
   portfolioEntries: number;
-  gallery: string[]; // Base64 strings of uploaded photos
-  progressData: Record<string, number[]>; // Key: "YYYY-MM-DD-subject", Value: [0, 1, 3] (indices of checked steps)
-  attendance: Record<string, AttendanceStatus>; // Key: "YYYY-MM-DD", Value: Status
-  history: AssessmentRecord[]; // Persistent history of past reports
-  inventory: string[]; // IDs of purchased items
+  gallery: string[];
+  dailyEvidence: Record<string, SessionEvidence>;
+  progressData: Record<string, number[]>;
+  attendance: Record<string, AttendanceStatus>;
+  history: AssessmentRecord[];
+  inventory: string[];
+  currentCurriculum?: CurriculumState;
 }
 
 export interface LessonPlan {
@@ -64,14 +90,14 @@ export interface LessonPlan {
   objective: string;
   script: string[];
   check?: string;
-  pronunciation?: string[]; // Specific words/phrases for TTS buttons
-  parentTip?: string; // Guidance for the parent on how to teach this specific lesson
+  pronunciation?: string[];
+  parentTip?: string;
 }
 
 export interface FridayMeeting {
   mathsCheck: string[];
   literacyCheck: string[];
-  lifeSkillsCheck: string[]; // Added Executive Function tracking
+  lifeSkillsCheck: string[];
   speechTopic: string;
   debateTopic: string;
 }
@@ -83,8 +109,9 @@ export interface DailyScheduleEntry {
   maths?: LessonPlan;
   literacy?: LessonPlan;
   handwriting?: LessonPlan;
-  science?: LessonPlan; // Distinct slot
-  spanish?: LessonPlan; // Distinct slot
+  science?: LessonPlan;
+  history?: LessonPlan; // NEW: Explicit slot for SOTW
+  spanish?: LessonPlan;
   portfolio?: LessonPlan;
   fridayMeeting?: FridayMeeting;
 }
@@ -93,7 +120,7 @@ export interface RoadmapPhase {
   id: number;
   title: string;
   months: string;
-  mission: string; // New plain English description
+  mission: string;
   mathsTarget: string;
   literacyTarget: string;
   enrichment: string;
@@ -131,7 +158,7 @@ export interface ProcurementItem {
   name: string;
   category: 'Maths' | 'Literacy' | 'Science' | 'Essentials' | 'Digital';
   notes?: string;
-  usage?: string; // Pedagogical reason for purchase
+  usage?: string;
 }
 
 export interface ProcurementWave {

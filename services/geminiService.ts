@@ -161,6 +161,62 @@ export const sendMessageToGemini = async (message: string, ledger: StudentLedger
   }
 };
 
+// --- NEW SESSION ANALYSIS FUNCTION ---
+export const analyzeSessionEvidence = async (
+    lessonTitle: string, 
+    objective: string, 
+    imageUrls: string[], 
+    ledger: StudentLedger
+): Promise<string> => {
+    try {
+        const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+        const imageParts: any[] = [];
+        
+        imageUrls.forEach(imgStr => {
+            const matches = imgStr.match(/^data:(.+);base64,(.+)$/);
+            if (matches) {
+                imageParts.push({
+                    inlineData: {
+                        mimeType: matches[1],
+                        data: matches[2]
+                    }
+                });
+            }
+        });
+
+        const prompt = `
+        **MICRO-ASSESSMENT PROTOCOL**
+        Lesson: ${lessonTitle}
+        Objective: ${objective}
+        
+        TASK: Look at the uploaded image(s) of the work.
+        1. Does it meet the objective?
+        2. Identify ONE win (e.g., "Good grip", "Correct formation").
+        3. Identify ONE correction needed (e.g., "Reversed 5", "Floated off line").
+        
+        Output a concise 2-sentence feedback for the parent.
+        `;
+
+        const response = await ai.models.generateContent({
+            model: 'gemini-3-flash-preview',
+            contents: {
+                parts: [
+                    { text: prompt },
+                    ...imageParts
+                ]
+            },
+            config: {
+                systemInstruction: getSystemInstruction(ledger),
+            }
+        });
+
+        return response.text || "Assessment recorded.";
+
+    } catch (error) {
+        return handleGeminiError(error, "Session Analysis Error");
+    }
+};
+
 export const evaluateEvidence = async (prompt: string, ledger: StudentLedger): Promise<string> => {
     try {
         const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
@@ -168,8 +224,8 @@ export const evaluateEvidence = async (prompt: string, ledger: StudentLedger): P
         const imageParts: any[] = [];
         
         if (ledger.gallery && ledger.gallery.length > 0) {
-            // INCREASED LIMIT TO 20 IMAGES to handle user request
-            ledger.gallery.slice(0, 20).forEach(imgStr => {
+            // INCREASED LIMIT TO 40 IMAGES to handle full weekly evidence load
+            ledger.gallery.slice(0, 40).forEach(imgStr => {
                 const matches = imgStr.match(/^data:(.+);base64,(.+)$/);
                 if (matches) {
                     imageParts.push({

@@ -1,19 +1,59 @@
 
 import React, { useState, useRef, useMemo } from 'react';
-import { StudentLedger, AssessmentRecord, DailyScheduleEntry, LessonPlan } from '../types';
+import { StudentLedger, AssessmentRecord, DailyScheduleEntry, LessonPlan, SessionEvidence } from '../types';
 import { generateAssessmentHTML, evaluateEvidence } from '../services/geminiService';
 import { uploadFile } from '../services/blobService';
 import { getScheduleForWeek } from '../scheduleData';
-import { RICH_RUBRIC_DEFINITIONS } from '../constants'; // Use centralized definitions
-import { X, Sparkles, Upload, Camera, Send, Loader2, CheckCircle2, FileText, Printer, AlertTriangle, ChevronRight, GraduationCap, Scale, Brain, Video, PenTool, AlertCircle, Files, Info } from 'lucide-react';
+import { RICH_RUBRIC_DEFINITIONS } from '../constants'; 
+import { X, Sparkles, Upload, Camera, Send, Loader2, CheckCircle2, FileText, Printer, AlertTriangle, ChevronRight, GraduationCap, Scale, Brain, Video, PenTool, AlertCircle, Files, Info, Ear, Mic } from 'lucide-react';
 
 interface AssessmentModalProps {
   isOpen: boolean;
   onClose: () => void;
   ledger: StudentLedger;
   onUpdateLedger: (ledger: StudentLedger) => void;
-  currentDate?: string; // Optional to prevent breaking old calls, but needed for Golden Review
+  currentDate?: string; 
 }
+
+// DUPLICATE OF DISPLAY MAP FOR CONSISTENCY (Ideally shared, but ensuring encapsulation here)
+const RUBRIC_DISPLAY_MAP: Record<string, { title: string; question: string; levels: Record<string, { label: string; desc: string; color: string }> }> = {
+  symbolicFluency: {
+    title: "The Pencil (Handwriting)",
+    question: "How much help did she need?",
+    levels: {
+      'Static': { label: "Heavy Help", desc: "Guided hand • Fist grip • Reversals", color: "rose" },
+      'Developing': { label: "Getting There", desc: "Shaky • Self-corrects • Grip check", color: "amber" },
+      'Automatic': { label: "Pro", desc: "Fluid • Perfect grip • On the line", color: "emerald" }
+    }
+  },
+  conceptualLogic: {
+    title: "The Brain (Maths)",
+    question: "How did she solve it?",
+    levels: {
+      'Concrete': { label: "Used Stuff", desc: "Needed pasta, Lego, or fingers", color: "rose" },
+      'Pictorial': { label: "Used Pictures", desc: "Drew dots • Used Ten-Frame", color: "amber" },
+      'Abstract': { label: "Used Brain", desc: "Instant Mental Math", color: "emerald" }
+    }
+  },
+  linguisticPrecision: {
+    title: "The Reading",
+    question: "How did she read?",
+    levels: {
+      'Guessing': { label: "Guessing", desc: "Guessed from picture • Needed help", color: "rose" },
+      'Decoding': { label: "Sounding Out", desc: "Tapped sounds slowly • Got it eventually", color: "amber" },
+      'Fluent': { label: "Instant", desc: "Read immediately without tapping", color: "emerald" }
+    }
+  },
+  cognitiveMaturity: {
+    title: "The Behavior",
+    question: "How was her focus?",
+    levels: {
+      'Passive': { label: "Distracted", desc: "Needed prompts • Wiggling", color: "rose" },
+      'Responsive': { label: "Engaged", desc: "Followed instructions • Full sentences", color: "amber" },
+      'Articulate': { label: "Leader", desc: "Asked questions • Eye contact", color: "emerald" }
+    }
+  }
+};
 
 export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClose, ledger, onUpdateLedger, currentDate }) => {
   const [step, setStep] = useState<'generate' | 'evidence' | 'submit'>('generate');
@@ -32,7 +72,8 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
   
   // Submission State
   const [submitting, setSubmitting] = useState(false);
-  const [result, setResult] = useState<string | null>(null);
+  const [resultGrade, setResultGrade] = useState<string | null>(null);
+  const [resultReport, setResultReport] = useState<string | null>(null);
 
   const currentPhaseId = useMemo(() => {
     const match = ledger.phase.match(/\d+/);
@@ -41,14 +82,6 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
   }, [ledger.phase]);
 
   const rubric = RICH_RUBRIC_DEFINITIONS[currentPhaseId];
-
-  // Helper to map technical names to user friendly names
-  const friendlyNames: Record<string, string> = {
-      symbolicFluency: "Symbolic Fluency (Handwriting)",
-      conceptualLogic: "Conceptual Logic (Maths)",
-      linguisticPrecision: "Linguistic Precision (Reading)",
-      cognitiveMaturity: "Cognitive Maturity (Speech)"
-  };
 
   if (!isOpen) return null;
 
@@ -141,48 +174,76 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
     if (event.target) event.target.value = '';
   };
 
-  // 3. SUBMIT TO DIRECTOR
+  // 3. SUBMIT TO DIRECTOR (AGGREGATE MODE)
   const handleSubmit = async () => {
     setSubmitting(true);
+
+    // GATHER DAILY EVIDENCE TEXTS (Monday-Thursday)
+    const relevantEvidence: string[] = [];
+    if (ledger.dailyEvidence) {
+        const entries = Object.entries(ledger.dailyEvidence);
+        const recentEntries = entries.slice(-15);
+        
+        recentEntries.forEach(([key, val]) => {
+            const evidence = val as SessionEvidence;
+            relevantEvidence.push(`[${key}] Teacher Analysis: ${evidence.analysis}`);
+        });
+    }
+
     const prompt = `
-      **FRIDAY REPORT SUBMISSION**
+      **FRIDAY REPORT SUBMISSION (AGGREGATE MODE)**
       Student: ${ledger.studentName} | Phase: ${ledger.phase}
       Note: "${parentNote}"
-      Evidence: I am analyzing the most recent 20 images from the evidence locker.
       
-      TASK: Verify Rubric Status against Evidence.
+      **DAILY SESSION REPORTS (MONDAY-THURSDAY):**
+      ${relevantEvidence.length > 0 ? relevantEvidence.join('\n') : "No daily evidence uploaded this week."}
+      
+      **FRIDAY TEST EVIDENCE:**
+      I have also attached images of the specific Friday Assessment Test.
+      
+      TASK: Synthesize the daily reports AND the Friday test to create the Weekly Report.
       Current Status: 
       - Fluency: ${ledger.symbolicFluency}
       - Logic: ${ledger.conceptualLogic}
       - Precision: ${ledger.linguisticPrecision}
       
-      OUTPUT FORMAT RULES (STRICT):
-      1. Provide a single line starting with "GRADE:" followed by the grade (e.g. A, B, C). Do NOT use bolding or markdown.
-      2. Provide a single line starting with "STATEMENT:" followed by the feedback. Do NOT use bolding.
-      
-      OUTPUT:
-      GRADE: [Grade]
-      STATEMENT: [Brief, professional assessment statement]
+      OUTPUT FORMAT:
+      Return a RAW JSON object (no markdown formatting, no code blocks) with the following structure:
+      {
+        "grade": "e.g. A, B-",
+        "summary": "One sentence summary.",
+        "report": "A detailed forensic breakdown using Markdown formatting (headers, bullet points)."
+      }
     `;
 
     try {
         const response = await evaluateEvidence(prompt, ledger);
         
-        // Sanitize Response (Remove Markdown artifacts like ** or ##)
-        const cleanResponse = response.replace(/\*\*/g, '').replace(/##/g, '').replace(/__/g, '');
+        let grade = "Pending";
+        let summary = response;
+        let report = response;
 
-        // Robust Parsing using Case Insensitive Regex
-        const gradeMatch = cleanResponse.match(/GRADE:\s*(.*)/i);
-        const statementMatch = cleanResponse.match(/STATEMENT:\s*(.*)/i);
-        
-        const newGrade = gradeMatch ? gradeMatch[1].trim() : "Pending";
-        const newStatement = statementMatch ? statementMatch[1].trim() : response;
+        try {
+            const jsonStr = response.replace(/```json/g, '').replace(/```/g, '').trim();
+            const data = JSON.parse(jsonStr);
+            grade = data.grade || "Pending";
+            summary = data.summary || "No summary provided";
+            report = data.report || summary;
+        } catch (jsonError) {
+            const cleanResponse = response.replace(/\*\*/g, '').replace(/##/g, '');
+            const gradeMatch = cleanResponse.match(/GRADE:\s*(.*)/i);
+            const statementMatch = cleanResponse.match(/STATEMENT:\s*(.*)/i);
+            
+            grade = gradeMatch ? gradeMatch[1].trim() : "Pending";
+            report = statementMatch ? statementMatch[1].trim() : response;
+            summary = report.slice(0, 100) + "...";
+        }
 
         const record: AssessmentRecord = {
             id: Date.now().toString(),
             date: new Date().toLocaleDateString(),
-            grade: newGrade,
-            statement: newStatement,
+            grade: grade,
+            statement: report, 
             parentNote,
             pillars: {
                 symbolicFluency: ledger.symbolicFluency,
@@ -194,12 +255,13 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
 
         onUpdateLedger({
             ...ledger,
-            directorGrade: `${newGrade} ${newStatement}`,
+            directorGrade: `${grade} ${summary}`,
             history: [record, ...ledger.history]
         });
-        setResult(newStatement);
+        setResultGrade(grade);
+        setResultReport(report);
     } catch (e) {
-        setResult("Error submitting report. Please try again.");
+        setResultReport("Error submitting report. Please try again.");
     } finally {
         setSubmitting(false);
     }
@@ -216,6 +278,73 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
 
   const updatePillar = (key: keyof StudentLedger, val: string) => {
       onUpdateLedger({ ...ledger, [key]: val });
+  };
+
+  // Reusable Pillar Card for Modal
+  const PillarCard = ({ pillarKey, status, icon: Icon, scale }: any) => {
+    const friendlyData = RUBRIC_DISPLAY_MAP[pillarKey];
+    
+    const getActiveIndex = (s: string) => {
+        if (scale[2].label === s) return 2;
+        if (scale[1].label === s) return 1; 
+        return 0;
+    };
+
+    const activeIdx = getActiveIndex(status);
+    const activeLevelKey = scale[activeIdx].label; 
+    const activeFriendly = friendlyData.levels[activeLevelKey];
+
+    return (
+        <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-full">
+            <div className="flex items-center gap-3 mb-2">
+                <div className={`p-2 rounded-lg ${
+                    activeIdx === 2 ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400' :
+                    activeIdx === 1 ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400' :
+                    'bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-400'
+                }`}>
+                    <Icon size={18} />
+                </div>
+                <div>
+                    <h3 className="font-bold text-slate-800 dark:text-white text-xs">{friendlyData.title}</h3>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">{friendlyData.question}</p>
+                </div>
+            </div>
+
+            <div className="relative pt-2 pb-2">
+                <div className="flex gap-1">
+                    {scale.map((level: any, idx: number) => {
+                        const fLevel = friendlyData.levels[level.label];
+                        const isActive = idx === activeIdx;
+                        const theme = fLevel.color === 'emerald' 
+                            ? (isActive ? 'bg-emerald-500 text-white' : 'bg-slate-50 dark:bg-slate-800 text-slate-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20')
+                            : fLevel.color === 'amber'
+                            ? (isActive ? 'bg-amber-500 text-white' : 'bg-slate-50 dark:bg-slate-800 text-slate-400 hover:bg-amber-50 dark:hover:bg-amber-900/20')
+                            : (isActive ? 'bg-rose-500 text-white' : 'bg-slate-50 dark:bg-slate-800 text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-900/20');
+
+                        return (
+                            <button 
+                                key={idx} 
+                                onClick={() => updatePillar(pillarKey, level.label)}
+                                className={`flex-1 py-2 rounded-lg text-[10px] font-bold transition-all ${theme}`}
+                            >
+                                {fLevel.label}
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+            
+            <div className={`mt-2 p-2 rounded-lg border text-center transition-colors duration-300 ${
+                 activeFriendly.color === 'emerald' ? 'bg-emerald-50 dark:bg-emerald-950/20 text-emerald-900 dark:text-emerald-100 border-emerald-100 dark:border-emerald-900/50' :
+                 activeFriendly.color === 'amber' ? 'bg-amber-50 dark:bg-amber-950/20 text-amber-900 dark:text-amber-100 border-amber-100 dark:border-amber-900/50' :
+                 'bg-rose-50 dark:bg-rose-950/20 text-rose-900 dark:text-rose-100 border-rose-100 dark:border-rose-900/50'
+            }`}>
+                <div className="text-[10px] font-medium opacity-90 leading-snug">
+                    "{activeFriendly.desc}"
+                </div>
+            </div>
+        </div>
+    );
   };
 
   return (
@@ -244,7 +373,7 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
                     className={`w-full text-left px-4 py-3 rounded-xl flex items-center gap-3 transition-colors ${step === 'evidence' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
                 >
                     <Upload size={18} />
-                    <span className="font-bold text-sm">2. Evidence Locker</span>
+                    <span className="font-bold text-sm">2. Friday Test</span>
                 </button>
                 <button 
                     onClick={() => setStep('submit')}
@@ -325,8 +454,8 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
                 <div className="p-8 max-w-4xl mx-auto">
                     <div className="flex justify-between items-start mb-8">
                         <div>
-                            <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Evidence Locker</h1>
-                            <p className="text-slate-500">Upload photos of the completed test and verify current standing.</p>
+                            <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">Test Evidence</h1>
+                            <p className="text-slate-500">Upload photos of the <strong>Friday Test Sheet</strong> only. Daily work is already logged.</p>
                         </div>
                         <input type="file" ref={fileInputRef} className="hidden" accept="image/*" multiple onChange={handleFileUpload} />
                         <button 
@@ -339,7 +468,7 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
                         </button>
                     </div>
 
-                    {/* Evidence Guide (Inserted from Portfolio) */}
+                    {/* Evidence Guide */}
                     <div className="grid md:grid-cols-2 gap-4 mb-8">
                         <div className="bg-slate-50 dark:bg-slate-950/50 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
                             <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold uppercase text-xs mb-3">
@@ -363,7 +492,7 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
                         </div>
                     </div>
 
-                    {/* Gallery Grid (Expanded) */}
+                    {/* Gallery Grid */}
                     <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-3">Recent Uploads</h3>
                     <div className="grid grid-cols-4 md:grid-cols-5 gap-3 mb-8 overflow-y-auto max-h-48 p-1">
                         {ledger.gallery.slice(0, 10).map((img, i) => (
@@ -381,52 +510,36 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
                         )}
                     </div>
 
-                    {/* Quick Rubric Check - NOW WITH DECODER */}
+                    {/* Quick Rubric Check - PLAIN ENGLISH VERSION */}
                     <div className="bg-slate-50 dark:bg-slate-950/50 rounded-2xl p-6 border border-slate-200 dark:border-slate-800">
                         <h3 className="font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
                             <Scale size={18} className="text-indigo-500" /> Rubric Verification
                         </h3>
-                        <div className="space-y-6">
-                            {['symbolicFluency', 'conceptualLogic', 'linguisticPrecision', 'cognitiveMaturity'].map((key) => {
-                                const currentStatus = ledger[key as keyof StudentLedger];
-                                const definitions = rubric[key as keyof typeof rubric];
-                                // Find criteria for current status
-                                const activeDefinition = definitions.find((d: any) => d.label === currentStatus);
-
-                                return (
-                                    <div key={key} className="pb-4 border-b border-slate-200 dark:border-slate-800 last:border-0 last:pb-0">
-                                        <div className="flex items-center justify-between mb-2">
-                                            <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
-                                                {friendlyNames[key]}
-                                            </span>
-                                            <div className="flex bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700 p-1">
-                                                {definitions.map((def: any) => (
-                                                    <button
-                                                        key={def.label}
-                                                        onClick={() => updatePillar(key as keyof StudentLedger, def.label)}
-                                                        className={`px-3 py-1 text-xs font-bold rounded-md transition-colors ${
-                                                            currentStatus === def.label 
-                                                                ? 'bg-indigo-600 text-white' 
-                                                                : 'text-slate-400 hover:text-slate-600'
-                                                        }`}
-                                                    >
-                                                        {def.label}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-                                        {/* CRITERIA EXPLANATION */}
-                                        {activeDefinition && (
-                                            <div className="flex items-start gap-2 text-xs text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-900 p-2 rounded-lg">
-                                                <Info size={12} className="shrink-0 mt-0.5 text-indigo-400" />
-                                                <span className="leading-snug">
-                                                    <strong>Look for:</strong> {activeDefinition.criteria.join(" ")}
-                                                </span>
-                                            </div>
-                                        )}
-                                    </div>
-                                );
-                            })}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <PillarCard 
+                                pillarKey="symbolicFluency"
+                                status={ledger.symbolicFluency}
+                                icon={PenTool}
+                                scale={rubric.symbolicFluency}
+                            />
+                            <PillarCard 
+                                pillarKey="conceptualLogic"
+                                status={ledger.conceptualLogic}
+                                icon={Brain}
+                                scale={rubric.conceptualLogic}
+                            />
+                            <PillarCard 
+                                pillarKey="linguisticPrecision"
+                                status={ledger.linguisticPrecision}
+                                icon={Ear}
+                                scale={rubric.linguisticPrecision}
+                            />
+                            <PillarCard 
+                                pillarKey="cognitiveMaturity"
+                                status={ledger.cognitiveMaturity}
+                                icon={Mic}
+                                scale={rubric.cognitiveMaturity}
+                            />
                         </div>
                     </div>
 
@@ -441,7 +554,7 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
             {/* STEP 3: SUBMIT */}
             {step === 'submit' && (
                 <div className="p-8 max-w-2xl mx-auto h-full flex flex-col justify-center">
-                    {!result ? (
+                    {!resultReport ? (
                         <>
                             <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-4 text-center">Final Submission</h1>
                             <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 mb-6">
@@ -466,10 +579,10 @@ export const AssessmentModal: React.FC<AssessmentModalProps> = ({ isOpen, onClos
                             <div className="w-20 h-20 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-6">
                                 <CheckCircle2 size={40} />
                             </div>
-                            <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-2">Graded</h2>
-                            <p className="text-lg text-slate-600 dark:text-slate-300 mb-8 px-8 leading-relaxed">
-                                "{result}"
-                            </p>
+                            <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-2">{resultGrade}</h2>
+                            <div className="text-left text-sm text-slate-600 dark:text-slate-300 mb-8 px-4 leading-relaxed bg-slate-50 dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 max-h-[40vh] overflow-y-auto whitespace-pre-wrap">
+                                {resultReport}
+                            </div>
                             <button 
                                 onClick={onClose}
                                 className="px-8 py-3 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl font-bold shadow-lg hover:scale-105 transition-transform"
