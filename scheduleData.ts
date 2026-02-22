@@ -56,7 +56,8 @@ const WEEK_1_SEQUENCE: any[] = [
         "SAY: 'In Spanish, Red is Rojo.' (Row-Ho).",
         "ASK: Point to the Sun. 'Amarillo.' (Am-a-ree-yo).",
         "ACTION: Have her use crayons to match the Spanish words to the pictures."
-      ] 
+      ],
+      pronunciation: ["Rojo", "Verde", "Amarillo", "Azul"]
     },
     portfolio: {
       title: "Sand Tray Evidence", duration: "15 min",
@@ -181,7 +182,8 @@ const WEEK_1_SEQUENCE: any[] = [
         "ASK: 'Is this Rojo or Azul?'",
         "ACTION: Color the flag on Skoldo Page 1.",
         "SAY: 'The top stripe is Rojo. The middle is Amarillo.'"
-      ] 
+      ],
+      pronunciation: ["Rojo", "Verde", "Amarillo", "Azul"]
     },
     portfolio: {
         title: "Number Staircase", duration: "15 min",

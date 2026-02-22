@@ -8,10 +8,11 @@ import { SettingsView } from './components/Settings'; // New Settings Component
 import { Procurement } from './components/Procurement'; // Logistics
 import { OfficialRecords } from './components/OfficialRecords'; // NEW COMPONENT
 import { CreativeStudio } from './components/CreativeStudio'; // NEW COMPONENT
+import { SystemGuide } from './components/SystemGuide'; // NEW COMPONENT
 import { StudentLedger, DailyScheduleEntry, LessonPlan, Tab } from './types';
 import { INITIAL_LEDGER } from './constants';
 import { getScheduleForWeek } from './scheduleData';
-import { Map, Settings, Moon, Sun, Loader2, Home, GraduationCap, Menu, Package, FileText, Palette, ChevronLeft, ChevronRight, Layout, List } from 'lucide-react';
+import { Map, Settings, Moon, Sun, Loader2, Home, GraduationCap, Menu, Package, FileText, Palette, ChevronLeft, ChevronRight, Layout, List, HelpCircle } from 'lucide-react';
 
 const App: React.FC = () => {
   // STATE
@@ -24,7 +25,7 @@ const App: React.FC = () => {
   });
 
   // NAVIGATION STATE
-  const [view, setView] = useState<'home' | 'map' | 'coach' | 'procurement' | 'records' | 'settings' | 'studio'>('home');
+  const [view, setView] = useState<'home' | 'map' | 'coach' | 'procurement' | 'records' | 'settings' | 'studio' | 'guide'>('home');
   // Lifted ViewMode State for DailyPath
   const [viewMode, setViewMode] = useState<'daily' | 'weekly'>('daily');
   
@@ -151,6 +152,7 @@ const App: React.FC = () => {
           </nav>
 
           <div className="pt-6 border-t border-slate-100 dark:border-slate-800 space-y-2">
+             <NavItem id="guide" icon={HelpCircle} label="System Manual" />
              <NavItem id="settings" icon={Settings} label="System Config" />
              <button onClick={() => setDarkMode(!darkMode)} className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
                 {darkMode ? <Sun size={20} /> : <Moon size={20} />}
@@ -174,6 +176,7 @@ const App: React.FC = () => {
                         {view === 'procurement' && "Supply Chain"}
                         {view === 'settings' && "Configuration"}
                         {view === 'studio' && "Art & Activities"}
+                        {view === 'guide' && "Documentation"}
                     </div>
                     <h1 className="text-2xl md:text-3xl font-bold tracking-tight animate-in fade-in duration-300 key={view}">
                         {view === 'home' && "Daily Schedule"}
@@ -183,6 +186,7 @@ const App: React.FC = () => {
                         {view === 'procurement' && "Procurement & Logistics"}
                         {view === 'settings' && "Device Sync & Settings"}
                         {view === 'studio' && "Mia's Creative Studio"}
+                        {view === 'guide' && "System Manual"}
                     </h1>
                 </div>
 
@@ -297,6 +301,9 @@ const App: React.FC = () => {
                     {view === 'settings' && (
                         <SettingsView ledger={ledger} onUpdate={(l) => setLedger(l)} />
                     )}
+                    {view === 'guide' && (
+                        <SystemGuide />
+                    )}
                 </div>
                 )}
             </div>
@@ -338,6 +345,13 @@ const App: React.FC = () => {
                     <span className="font-bold text-sm">Logistics & Supply</span>
                 </button>
                 <button 
+                    onClick={() => { setView('guide'); setMobileMenuOpen(false); }}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${view === 'guide' ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                >
+                    <HelpCircle size={20} />
+                    <span className="font-bold text-sm">System Manual</span>
+                </button>
+                <button 
                     onClick={() => { setView('settings'); setMobileMenuOpen(false); }}
                     className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${view === 'settings' ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
                 >
@@ -377,7 +391,7 @@ const App: React.FC = () => {
 
            <button 
              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-             className={`p-2 flex flex-col items-center gap-1 transition-colors rounded-xl ${mobileMenuOpen || ['records', 'procurement', 'settings', 'studio'].includes(view) ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'hover:text-slate-600 dark:hover:text-slate-200'}`}
+             className={`p-2 flex flex-col items-center gap-1 transition-colors rounded-xl ${mobileMenuOpen || ['records', 'procurement', 'settings', 'studio', 'guide'].includes(view) ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'hover:text-slate-600 dark:hover:text-slate-200'}`}
            >
              <Menu size={20} />
              <span className="text-[10px] font-bold">Menu</span>

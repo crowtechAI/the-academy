@@ -1,9 +1,10 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { DailyScheduleEntry, LessonPlan, StudentLedger, AttendanceStatus } from '../types';
 import { INITIAL_LEDGER } from '../constants';
-import { Calculator, BookOpen, PenTool, Globe, CheckCircle2, Play, ArrowRight, Mic, Thermometer, Plane, Stethoscope, Tv, Headphones, Briefcase, Map, Sunset, BatteryCharging, User, Users, Image as ImageIcon, FlaskConical, Coffee, Timer, ChevronLeft, ChevronRight, CalendarDays, List, Layout, Sparkles, Check, X, Circle, Clock, Bookmark, Info, History, Car } from 'lucide-react';
+import { Calculator, BookOpen, PenTool, Globe, CheckCircle2, Play, ArrowRight, Mic, Thermometer, Plane, Stethoscope, Tv, Headphones, Briefcase, Map as MapIcon, Sunset, BatteryCharging, User, Users, Image as ImageIcon, FlaskConical, Coffee, Timer, ChevronLeft, ChevronRight, CalendarDays, List, Layout, Sparkles, Check, X, Circle, Clock, Bookmark, Info, History, Car, Volume2, Loader2, ChevronDown } from 'lucide-react';
 import { AssessmentModal } from './AssessmentModal';
+import { generateSpeech } from '../services/geminiService';
 
 interface DailyPathProps {
   dayData: DailyScheduleEntry;
@@ -31,6 +32,66 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, fullSchedule, cur
   
   const [showAttendanceMenu, setShowAttendanceMenu] = useState(false);
   const [showAssessmentModal, setShowAssessmentModal] = useState(false);
+
+  // --- AUDIO TTS STATE & REFS ---
+  const [audioLoading, setAudioLoading] = useState<string | null>(null);
+  const audioCache = useRef<Map<string, AudioBuffer>>(new Map());
+  const audioContextRef = useRef<AudioContext | null>(null);
+
+  const getAudioContext = () => {
+    if (!audioContextRef.current) {
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      audioContextRef.current = new AudioContextClass({ sampleRate: 24000 });
+    }
+    if (audioContextRef.current.state === 'suspended') {
+      audioContextRef.current.resume();
+    }
+    return audioContextRef.current;
+  };
+
+  const pcmToAudioBuffer = (data: Uint8Array, ctx: AudioContext) => {
+    const dataInt16 = new Int16Array(data.buffer);
+    const buffer = ctx.createBuffer(1, dataInt16.length, 24000);
+    const channelData = buffer.getChannelData(0);
+    for (let i = 0; i < dataInt16.length; i++) {
+      channelData[i] = dataInt16[i] / 32768.0;
+    }
+    return buffer;
+  };
+
+  const playBuffer = (buffer: AudioBuffer, ctx: AudioContext) => {
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    source.start(0);
+  };
+
+  const handleSpeak = async (text: string) => {
+    if (audioLoading) return;
+    try {
+      const ctx = getAudioContext();
+      if (audioCache.current.has(text)) {
+        playBuffer(audioCache.current.get(text)!, ctx);
+        return;
+      }
+      setAudioLoading(text);
+      const audioData = await generateSpeech(text);
+      if (audioData) {
+        const binaryString = atob(audioData);
+        const bytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+          bytes[i] = binaryString.charCodeAt(i);
+        }
+        const buffer = pcmToAudioBuffer(bytes, ctx);
+        audioCache.current.set(text, buffer);
+        playBuffer(buffer, ctx);
+      }
+    } catch (err) {
+      console.error("Audio generation failed", err);
+    } finally {
+      setAudioLoading(null);
+    }
+  };
 
   const todayStatus: AttendanceStatus = ledger.attendance[dayData.date] || 'Present';
 
@@ -132,6 +193,25 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, fullSchedule, cur
                 <h4 className={`text-sm font-bold text-slate-900 dark:text-white leading-tight ${isComplete ? 'line-through text-slate-500' : ''}`}>
                     {item.plan.title}
                 </h4>
+                
+                {/* PRONUNCIATION BADGES */}
+                {item.plan.pronunciation && item.plan.pronunciation.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mt-2">
+                        {item.plan.pronunciation.map((word: string, i: number) => (
+                            <div
+                                key={i}
+                                onClick={(e) => {
+                                    e.stopPropagation(); // Prevents clicking the word from opening the lesson
+                                    handleSpeak(word);
+                                }}
+                                className="bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50 px-2.5 py-1 rounded-md text-[10px] font-bold flex items-center gap-1.5 hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors cursor-pointer"
+                            >
+                                {audioLoading === word ? <Loader2 size={12} className="animate-spin" /> : <Volume2 size={12} />}
+                                {word}
+                            </div>
+                        ))}
+                    </div>
+                )}
             </div>
           </button>
       </div>
@@ -283,14 +363,47 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, fullSchedule, cur
       </div>
 
       {/* Register Toggle */}
-      <div className="shrink-0 flex justify-between items-center bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div className="flex items-center gap-3">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-2 hidden sm:inline-block">Morning Register</span>
-              <button onClick={() => handleStatusChange('Present')} className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${todayStatus === 'Present' ? 'bg-emerald-500 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800'}`}><Check size={20} /></button>
-              <button onClick={() => handleStatusChange('Late')} className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${todayStatus === 'Late' ? 'bg-amber-500 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800'}`}><Circle size={18} /></button>
-              <button onClick={() => handleStatusChange('Absent')} className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${['Absent', 'Sick', 'Holiday'].includes(todayStatus) ? 'bg-rose-500 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800'}`}><X size={20} /></button>
+      <div className="shrink-0 relative z-20">
+          <div className="flex justify-between items-center bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm relative z-20">
+              <div className="flex items-center gap-3">
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider ml-2 hidden sm:inline-block">Morning Register</span>
+                  <button onClick={() => handleStatusChange('Present')} className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${todayStatus === 'Present' ? 'bg-emerald-500 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700'}`} title="Present"><Check size={20} /></button>
+                  <button onClick={() => handleStatusChange('Late')} className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${todayStatus === 'Late' ? 'bg-amber-500 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700'}`} title="Late"><Circle size={18} /></button>
+                  <button onClick={() => handleStatusChange('Absent')} className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${['Absent', 'Sick', 'Holiday'].includes(todayStatus) ? 'bg-rose-500 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700'}`} title="Absent/Other"><X size={20} /></button>
+              </div>
+              
+              <button 
+                  onClick={() => setShowAttendanceMenu(!showAttendanceMenu)} 
+                  className={`flex items-center gap-1 text-[10px] font-bold uppercase px-3 py-2 rounded-lg transition-colors ${showAttendanceMenu ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white' : 'text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50'}`}
+              >
+                  {['Present', 'Late', 'Absent'].includes(todayStatus) ? 'Options' : todayStatus} 
+                  <ChevronDown size={14} className={`transition-transform ${showAttendanceMenu ? 'rotate-180' : ''}`} />
+              </button>
           </div>
-          <button onClick={() => setShowAttendanceMenu(!showAttendanceMenu)} className="text-[10px] font-bold uppercase text-slate-400 px-3">Options</button>
+
+          {/* Options Dropdown */}
+          {showAttendanceMenu && (
+              <>
+                  <div className="fixed inset-0 z-10" onClick={() => setShowAttendanceMenu(false)}></div>
+                  <div className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-20 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                      <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 text-[10px] font-bold text-slate-400 uppercase tracking-wider bg-slate-50 dark:bg-slate-950/50">
+                          Other Statuses
+                      </div>
+                      <div className="py-1">
+                          {['Life Learning', 'Sick', 'Holiday', 'Emergency'].map(status => (
+                              <button 
+                                  key={status} 
+                                  onClick={() => handleStatusChange(status as AttendanceStatus)} 
+                                  className={`w-full text-left px-4 py-2.5 text-sm font-medium transition-colors flex items-center justify-between ${todayStatus === status ? 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50'}`}
+                              >
+                                  {status}
+                                  {todayStatus === status && <Check size={14} />}
+                              </button>
+                          ))}
+                      </div>
+                  </div>
+              </>
+          )}
       </div>
 
       {isAcademicDay && (
