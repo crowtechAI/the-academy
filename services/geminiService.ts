@@ -144,6 +144,23 @@ const handleGeminiError = (error: any, contextMsg: string): string => {
     return "Service unavailable. Please try again.";
 };
 
+// HELPER: Convert URLs to Base64 (Because Gemini inlineData requires Base64)
+const urlToBase64 = async (url: string): Promise<string | null> => {
+    if (url.startsWith('data:')) return url; // Already Base64
+    try {
+        const response = await fetch(url);
+        const blob = await response.blob();
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.readAsDataURL(blob);
+        });
+    } catch (e) {
+        console.error("Failed to fetch image for Gemini Analysis:", e);
+        return null;
+    }
+};
+
 export const sendMessageToGemini = async (message: string, ledger: StudentLedger = INITIAL_LEDGER): Promise<string> => {
   try {
     const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
@@ -172,17 +189,20 @@ export const analyzeSessionEvidence = async (
         const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
         const imageParts: any[] = [];
         
-        imageUrls.forEach(imgStr => {
-            const matches = imgStr.match(/^data:(.+);base64,(.+)$/);
-            if (matches) {
-                imageParts.push({
-                    inlineData: {
-                        mimeType: matches[1],
-                        data: matches[2]
-                    }
-                });
+        for (const imgUrl of imageUrls) {
+            const base64Str = await urlToBase64(imgUrl);
+            if (base64Str) {
+                const matches = base64Str.match(/^data:(.+);base64,(.+)$/);
+                if (matches) {
+                    imageParts.push({
+                        inlineData: {
+                            mimeType: matches[1],
+                            data: matches[2]
+                        }
+                    });
+                }
             }
-        });
+        }
 
         const prompt = `
         **MICRO-ASSESSMENT PROTOCOL**
@@ -220,22 +240,24 @@ export const analyzeSessionEvidence = async (
 export const evaluateEvidence = async (prompt: string, ledger: StudentLedger): Promise<string> => {
     try {
         const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-        
         const imageParts: any[] = [];
         
         if (ledger.gallery && ledger.gallery.length > 0) {
-            // INCREASED LIMIT TO 40 IMAGES to handle full weekly evidence load
-            ledger.gallery.slice(0, 40).forEach(imgStr => {
-                const matches = imgStr.match(/^data:(.+);base64,(.+)$/);
-                if (matches) {
-                    imageParts.push({
-                        inlineData: {
-                            mimeType: matches[1],
-                            data: matches[2]
-                        }
-                    });
+            const gallerySlice = ledger.gallery.slice(0, 40);
+            for (const imgUrl of gallerySlice) {
+                const base64Str = await urlToBase64(imgUrl);
+                if (base64Str) {
+                    const matches = base64Str.match(/^data:(.+);base64,(.+)$/);
+                    if (matches) {
+                        imageParts.push({
+                            inlineData: {
+                                mimeType: matches[1],
+                                data: matches[2]
+                            }
+                        });
+                    }
                 }
-            });
+            }
         }
 
         const response = await ai.models.generateContent({

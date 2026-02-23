@@ -20,16 +20,14 @@ const WEEK_1_SEQUENCE: any[] = [
       parentTip: "If she rushes the coloring, ask her to put a small dot on each object she intends to color first."
     }, 
     literacy: { 
-      title: "OG Phonics: Phonogram A", duration: "20 min", 
-      objective: "Master the 3 sounds of A using multi-sensory tools.", 
+      title: "Phonograms L, T, I", duration: "20 min", 
+      objective: "Master the sounds of L, T, and I.", 
       script: [
-        "SAY: 'Today we are learning the sound /a/.' (Make the short 'a' sound like Apple).",
-        "DO: Pour sand into the tray.",
-        "SAY: 'Watch me write it first.'",
-        "DO: Draw 'a' in the sand. Narrate: 'Start at 2 o'clock. Go round to 10, 8, 6... up to connect... and down to the line.'",
-        "ACTION: Have her trace your line in the sand 3 times.",
-        "SAY: 'A makes three sounds: /ă/ like apple, /ā/ like lake, /ä/ like father.'",
-        "ASK: 'Can you say the three sounds back to me?'"
+        "SAY: 'Today we are learning the sounds for the letters you just wrote: L, T, and I.'",
+        "DO: Write 'l', 't', 'i' on the whiteboard.",
+        "SAY: 'L says /l/ like lion. T says /t/ like tent. I makes two sounds: /ĭ/ like igloo and /ī/ like ice.'",
+        "ACTION: Have her tap the sounds out using her fingers.",
+        "ASK: 'Can you find something in the room that starts with /t/?'"
       ]
     },
     handwriting: {
@@ -56,11 +54,11 @@ const WEEK_1_SEQUENCE: any[] = [
     },
     portfolio: {
       title: "Sand Tray Evidence", duration: "15 min",
-      objective: "Capture the formation of 'a'.",
+      objective: "Capture the formation of 'l, t, i'.",
       script: [
-        "DO: Have her draw her best 'a' in the sand tray.",
+        "DO: Have her draw her best 't' in the sand tray.",
         "ACTION: Take a photo for the portfolio.",
-        "SAY: 'Tell me the 3 sounds of A while I take the picture.'"
+        "SAY: 'Tell me the sound of T while I take the picture.'"
       ]
     }
   },
@@ -75,17 +73,17 @@ const WEEK_1_SEQUENCE: any[] = [
         "ACTION: Point to the empty frame at the end. 'How many dots here? Zero!'",
         "DO: Turn to Page 4 (The Beach Scene).",
         "ASK: 'Look at the busy beach. Can you write how many of each item there are?'",
-        "ACTION: Find and count the seagulls (6), shrimp (7), crabs (3), and planes (2)."
+        "ACTION: Find and count the 2 planes, 3 crabs, and 6 seagulls."
       ] 
     }, 
     literacy: { 
-      title: "OG Review: Phonogram A", duration: "20 min", 
-      objective: "Recalling the 3 sounds.", 
+      title: "Phonograms C, O, A", duration: "20 min", 
+      objective: "Master the sounds of the 'Magic C' letters.", 
       script: [
-        "SAY: 'What was our sound from yesterday?'",
-        "ACTION: Air-write 'a' with big arm movements.",
-        "SAY: 'Start at 2 o'clock... round to 6... up to 12... down.'",
-        "DO: Play 'I Spy'. Find 3 things in the room that have an /a/ sound."
+        "SAY: 'Let's learn the sounds for C, O, and A.'",
+        "DO: Explain the multiple sounds. 'C says /k/ (cat) and /s/ (city). O says /ŏ/ (pot), /ō/ (go), /oo/ (do), /ŭ/ (love).'",
+        "SAY: 'A makes three sounds: /ă/ (apple), /ā/ (lake), /ä/ (father).'",
+        "ACTION: Practice saying the sounds rapidly while tracing the letters in the sand tray."
       ] 
     },
     handwriting: {
@@ -133,13 +131,13 @@ const WEEK_1_SEQUENCE: any[] = [
       ] 
     },
     literacy: { 
-      title: "OG Phonics: Phonogram C", duration: "20 min", 
-      objective: "Hard sound of /k/ and soft /s/.", 
+      title: "Phonograms R, N, M, P", duration: "20 min", 
+      objective: "Master the sounds of R, N, M, P.", 
       script: [
-        "SAY: 'This letter is C. It makes two sounds: /k/ like Cat, and /s/ like City.'",
-        "DO: Use the sand tray.",
-        "SAY: 'Start at 2 o'clock. Curve around to 6.'",
-        "ACTION: Find 5 things in the room that start with /k/. (Cup, Cat, Car...)"
+        "SAY: 'Let's learn the sounds for these tunnel letters.'",
+        "DO: Practice the crisp sounds: /r/ (rat), /n/ (net), /m/ (man), /p/ (pan).",
+        "CHECK: Ensure she doesn't add 'uh' to the end of the sounds (it is /p/, not /puh/).",
+        "ACTION: Use the whiteboard. Say the sounds and have her point to the correct letter."
       ] 
     },
     handwriting: {
@@ -154,13 +152,13 @@ const WEEK_1_SEQUENCE: any[] = [
       ]
     },
     science: { 
-      title: "Usborne p6-7: Scientists", duration: "15 min", 
+      title: "Usborne p6-7: What scientists do", duration: "15 min", 
       objective: "Experiments and Observing.", 
       script: [
         "DO: Open Usborne to pages 6-7.",
         "SAY: 'Scientists ask questions and do experiments to find answers.'",
         "ASK: 'Look at the plant experiment. Does music help plants grow?'",
-        "SAY: 'Astronomers use telescopes to observe planets and comets.'"
+        "SAY: 'Astronomers use telescopes to observe stars and comets!'"
       ] 
     },
     portfolio: {
@@ -187,14 +185,13 @@ const WEEK_1_SEQUENCE: any[] = [
       ] 
     }, 
     literacy: { 
-      title: "OG Blending: Tapping", duration: "20 min", 
-      objective: "Begin auditory blending of CVC words.", 
+      title: "Phonograms H, B, K", duration: "20 min", 
+      objective: "Master the sounds of H, B, K and avoid b/d confusion.", 
       script: [
-        "SAY: 'I am going to speak in robot code. Can you guess the word?'",
-        "SAY: '/c/ - /a/ - /t/.' (Pause between sounds).",
-        "ASK: 'What did I say?'",
-        "DO: Show her the 'Tapping' technique. Left hand up. Touch thumb to index finger for first sound.",
-        "ACTION: Tap out 'M-A-T'. Thumb-Index (/m/), Thumb-Middle (/a/), Thumb-Ring (/t/)."
+        "SAY: 'These are tall letters. H says /h/. B says /b/. K says /k/.'",
+        "DO: Focus deeply on B. Remind her that B starts with a straight line (a bat), then a circle (a ball).",
+        "ACTION: Say sounds randomly. When she hears /b/, she must air-write the straight line down first.",
+        "ASK: 'What letter makes the exact same /k/ sound as K?' (Answer: C)"
       ] 
     },
     handwriting: {
@@ -257,13 +254,13 @@ const WEEK_2_SEQUENCE: any[] = [
       ] 
     }, 
     literacy: { 
-      title: "Phonogram 'O'", duration: "20 min", 
-      objective: "Intro the 4 sounds of O (/ŏ/, /ō/, /oo/, /ŭ/).", 
+      title: "Phonograms U, Y, J", duration: "20 min", 
+      objective: "Master the sounds of U, Y, J.", 
       script: [
-        "SAY: 'Today we learn O. It makes four sounds: /ŏ/ (pot), /ō/ (go), /oo/ (do), /ŭ/ (love).'",
-        "DO: Bring out the Sand Tray.",
-        "ACTION: Draw 'o' in the sand. Start at 2 o'clock!",
-        "ACTION: Have her trace it 3 times while saying the sounds."
+        "SAY: 'U says /ŭ/ (up), /ū/ (unit), /oo/ (put).'",
+        "SAY: 'Y says /y/ (yard), /ĭ/ (gym), /ī/ (my), /ē/ (baby). J says /j/ (jump).'",
+        "DO: Write 'jump' on the board.",
+        "ACTION: Have her tap each sound in j-u-m-p with her fingers and blend it."
       ] 
     },
     handwriting: {
@@ -313,13 +310,13 @@ const WEEK_2_SEQUENCE: any[] = [
       ] 
     }, 
     literacy: { 
-      title: "Review 'O'", duration: "20 min", 
-      objective: "Reinforce sounds and read CVC words.", 
+      title: "Phonograms D, G, Q", duration: "20 min", 
+      objective: "Master the sounds of D, G, Q.", 
       script: [
-        "ASK: 'What were the sounds for O?'",
-        "DO: Write 'cot', 'dot', 'hot' on the whiteboard.",
-        "ACTION: Have her tap and read each word.",
-        "ASK: 'What rhymes with hot?' (cot, dot)."
+        "SAY: 'D says /d/ (dog). G says /g/ (goat) and /j/ (gem). Q says /kw/ (queen) and always travels with U.'",
+        "DO: Write 'dog' and 'dig' on the board.",
+        "ACTION: Have her tap and read the words.",
+        "CHECK: Watch her write 'd'. Ensure she starts with the 'Magic C' curve first to avoid confusing it with 'b'."
       ] 
     },
     handwriting: {
@@ -367,14 +364,14 @@ const WEEK_2_SEQUENCE: any[] = [
       ]
     },
     literacy: {
-      title: "Phonogram 'G'", duration: "20 min",
-      objective: "Two sounds (/g/, /j/).",
+      title: "Phonograms E, S, F", duration: "20 min",
+      objective: "Master the sounds of E, S, F.", 
       script: [
-        "SAY: 'This letter is G. It makes two sounds: /g/ like goat, and /j/ like gem.'",
-        "DO: Write a 'g' in the sand tray.",
-        "SAY: 'Start at 2 o'clock, go around like a C, up, and down for a fishhook tail.'",
-        "ACTION: Practice drawing 'g' in the sand 3 times."
-      ]
+        "SAY: 'E says /ĕ/ (egg) and /ē/ (me). S says /s/ (snake) and /z/ (bugs). F says /f/ (fish).'",
+        "DO: Write 'set', 'fed', 'yes' on the board.",
+        "ACTION: Have her tap and blend each word.",
+        "ASK: 'Which word has the /f/ sound?'"
+      ] 
     },
     handwriting: {
       title: "Page 10: Letters e s f", duration: "10 min",
@@ -422,15 +419,14 @@ const WEEK_2_SEQUENCE: any[] = [
           ]
       },
       literacy: {
-          title: "Dictation: DOG & PIG", duration: "20 min",
-          objective: "Translate sound to symbol independently.",
+          title: "Phonograms V, W, X, Z", duration: "20 min",
+          objective: "Master the straight-line letter sounds.", 
           script: [
-              "SAY: 'I am going to say a word. You tap it out, then write it.'",
-              "SAY: 'DOG.'",
-              "ACTION: Watch her tap /d/ /o/ /g/. Write 'dog'.",
-              "SAY: 'PIG.'",
-              "CHECK: Correct any b/d/p/q reversals by reminding her of the starting strokes."
-          ]
+            "SAY: 'V says /v/ (van). W says /w/ (web). X says /ks/ (fox). Z says /z/ (zip).'",
+            "DO: Write 'vet', 'web', 'fox', 'zip' on the board.",
+            "ACTION: Have her tap and read each word.",
+            "CHECK: Ensure she makes the crisp /ks/ sound for X, not just /s/."
+          ] 
       },
       handwriting: {
         title: "Page 11: Letters v w x z", duration: "10 min",
@@ -488,14 +484,13 @@ const WEEK_3_SEQUENCE: any[] = [
       ] 
     }, 
     literacy: { 
-      title: "Phonogram 'D'", duration: "20 min", 
-      objective: "Sound of /d/. Prevent b/d confusion.", 
+      title: "Alphabet Mastery", duration: "20 min", 
+      objective: "Blend sounds using the full alphabet.", 
       script: [
-        "SAY: 'This is D. It says /d/ like Dog.'",
-        "DO: Sand tray.",
-        "SAY: 'Start like a C... go UP high like a helicopter... come straight down.'",
-        "TIP: This 'Magic C' start stops her from confusing b and d.",
-        "ACTION: Tap out 'd-a-d'."
+        "SAY: 'You now know the sounds for every letter. Let's use them to read.'",
+        "DO: Write 'cat', 'pig', 'box', 'run' on the whiteboard.",
+        "ACTION: Point to each letter. Have her tap the sound, then sweep her finger underneath to blend the word.",
+        "CHECK: Ensure she is not guessing based on the first letter."
       ] 
     },
     handwriting: { 
@@ -542,12 +537,13 @@ const WEEK_3_SEQUENCE: any[] = [
       ] 
     }, 
     literacy: {
-      title: "Reading CVC words", duration: "20 min",
-      objective: "Fluency reading short O and A words.",
+      title: "Rhymes & Red Words", duration: "20 min",
+      objective: "Introduce high-frequency non-phonetic words.",
       script: [
-        "DO: Write 'cat', 'cot', 'dad', 'dog' on the whiteboard.",
-        "SAY: 'Read these words. Tap the sounds if you need to.'",
-        "ACTION: Point to each letter as she sounds them out."
+        "SAY: 'Some words do not play by the rules. We call them Red Words because we have to stop and memorize them.'",
+        "DO: Write 'THE' and 'TO' on red paper or in red marker.",
+        "ACTION: Read the sentence: 'The cat ran to the mat.'",
+        "ASK: 'Can you point to the Red Words in the sentence?'"
       ]
     },
     handwriting: { 
@@ -594,13 +590,12 @@ const WEEK_3_SEQUENCE: any[] = [
       ] 
     }, 
     literacy: {
-      title: "Phonogram S", duration: "20 min",
-      objective: "Two sounds (/s/, /z/).",
+      title: "Capitals & Proper Nouns", duration: "20 min",
+      objective: "Understand when to use capital letters.",
       script: [
-        "SAY: 'This letter is S. It makes two sounds: /s/ like snake, and /z/ like bugs.'",
-        "DO: Write 's' in the sand tray.",
-        "SAY: 'Start just below the middle line, curve left, curve right like a snake.'",
-        "ACTION: Practice tracing 's' in the sand."
+        "SAY: 'Capital letters are giants. We use them for special names and at the start of a sentence.'",
+        "DO: Write 'mia', 'mum', 'dad' in lowercase, then rewrite them correctly.",
+        "ACTION: Have her read the names 'Ellie and Ben'. Ask: 'Why are the first letters so big?'"
       ]
     },
     handwriting: { 
@@ -649,13 +644,13 @@ const WEEK_3_SEQUENCE: any[] = [
       ] 
     }, 
     literacy: { 
-      title: "Reading S words", duration: "20 min", 
-      objective: "Read CVC words starting with S.", 
+      title: "Sentence Dictation", duration: "20 min", 
+      objective: "Hold a sentence in memory and write it.", 
       script: [
-        "DO: Write 'sat', 'sip', 'sun' on the whiteboard.",
-        "ACTION: Have her tap and read each word.",
-        "ASK: 'Can you use the word sun in a sentence?'",
-        "CHECK: Ensure she reads smoothly without guessing."
+        "SAY: 'I am going to say a sentence. You repeat it, and then write it.'",
+        "SAY: 'Sam is sad.'",
+        "ACTION: Have her repeat 'Sam is sad.', tap out the words, and write them on lined paper.",
+        "CHECK: Did she use a capital letter for Sam? Did she use finger spaces?"
       ] 
     },
     handwriting: { 
@@ -718,14 +713,13 @@ const WEEK_4_SEQUENCE: any[] = [
       ] 
     }, 
     literacy: { 
-      title: "Dictation: SAT & SAD", duration: "20 min", 
-      objective: "Translate sound to symbol independently.", 
+      title: "Vowel Identification", duration: "20 min", 
+      objective: "Distinguish vowels from consonants.", 
       script: [
-        "SAY: 'I am going to say a word. You tap it out, then write it.'",
-        "SAY: 'SAT.'",
-        "ACTION: Watch her tap /s/ /a/ /t/. Write 'sat'.",
-        "SAY: 'SAD.'",
-        "CHECK: Correct any d reversals using the Magic C reminder."
+        "SAY: 'Vowels are the glue that holds words together. Every word must have at least one.'",
+        "DO: List the vowels: A, E, I, O, U.",
+        "ACTION: Write 'six', 'run', 'cow'. Have her circle the vowel in each word.",
+        "ASK: 'What happens if we take the vowel out of C-A-T? It’s just C-T. It makes no sense!'"
       ] 
     },
     handwriting: { 
@@ -772,13 +766,13 @@ const WEEK_4_SEQUENCE: any[] = [
       ] 
     }, 
     literacy: {
-      title: "Phonogram 'I'", duration: "20 min",
-      objective: "Two sounds (/ĭ/, /ī/).",
+      title: "Word Families", duration: "20 min",
+      objective: "Recognize rhyming patterns to improve reading speed.",
       script: [
-        "SAY: 'This is I. It makes two sounds: /ĭ/ like igloo, and /ī/ like ice.'",
-        "DO: Write 'i' in the sand tray.",
-        "SAY: 'Start at the midline, straight down, dot on top.'",
-        "ACTION: Find 3 things in the room with the /ĭ/ sound (e.g., ink, inside, insect)."
+        "SAY: 'If you can read RUN, you can read SUN and FUN.'",
+        "DO: Write '-un' on the whiteboard.",
+        "ACTION: Add different letters to the front (b, f, s, r) and have her read the new words instantly.",
+        "CHECK: Praise her if she reads the whole word without tapping the '-un' part again."
       ]
     },
     handwriting: { 
@@ -823,12 +817,13 @@ const WEEK_4_SEQUENCE: any[] = [
       ] 
     }, 
     literacy: {
-      title: "Reading I words", duration: "20 min",
-      objective: "Read CVC words with short I.",
+      title: "Consonant Blends", duration: "20 min",
+      objective: "Blend two adjacent consonants smoothly.",
       script: [
-        "DO: Write 'sit', 'pig', 'dig' on the whiteboard.",
-        "ACTION: Have her tap and read each word.",
-        "ASK: 'What rhymes with pig?' (dig, fig, big)."
+        "SAY: 'Sometimes two letters sit next to each other and say their sounds very fast.'",
+        "DO: Practice sliding /f/ and /l/ together to make /fl/.",
+        "ACTION: Write 'flat', 'slip', 'drop'. Have her tap and read them.",
+        "CHECK: Make sure she hears both sounds (e.g. not just 'fat' instead of 'flat')."
       ]
     },
     handwriting: { 
@@ -878,14 +873,13 @@ const WEEK_4_SEQUENCE: any[] = [
       ] 
     }, 
     literacy: { 
-      title: "Dictation: DIG & BIG", duration: "20 min", 
-      objective: "Spelling words with short I.", 
+      title: "Reading Fluency", duration: "20 min", 
+      objective: "Read a sentence naturally without robotic tapping.", 
       script: [
-        "SAY: 'I am going to say a word. You tap it out, then write it.'",
-        "SAY: 'DIG.'",
-        "ACTION: Watch her tap /d/ /i/ /g/. Write 'dig'.",
-        "SAY: 'BIG.'",
-        "CHECK: Watch out for b/d reversals!"
+        "SAY: 'When we read, we want to sound like we are talking, not like a robot.'",
+        "DO: Write: 'The frog is big.'",
+        "ACTION: Let her tap it out slowly the first time. Then ask her to read it again smoothly.",
+        "TIP: Read it aloud to her with lots of expression so she can copy your voice."
       ] 
     },
     handwriting: { 
@@ -932,7 +926,8 @@ export const getScheduleForWeek = (startDate: string): DailyScheduleEntry[] => {
   const schedule: DailyScheduleEntry[] = [];
   const start = new Date(startDate);
   
-  const academyStart = new Date("2026-02-16");
+  // Set to 23rd Feb 2026. This allows Week 1 to start precisely on the Monday of this week.
+  const academyStart = new Date("2026-02-23");
   const diffTime = start.getTime() - academyStart.getTime();
   const diffWeeks = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24 * 7)));
 
@@ -951,6 +946,7 @@ export const getScheduleForWeek = (startDate: string): DailyScheduleEntry[] => {
     const dateStr = current.toISOString().split('T')[0];
     
     const dayOfWeek = current.getDay(); 
+    // Adjusted index aligns Monday = 0 through Sunday = 6
     const adjustedIndex = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
 
     const templateDay = TEMPLATE_TO_USE.find(t => t.dayOffset === adjustedIndex);

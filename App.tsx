@@ -53,9 +53,9 @@ const App: React.FC = () => {
   };
 
   // DYNAMIC DATE INITIALIZATION
-  // Starts on the Academy Start Date (2026-02-16) - Dimensions 1A Launch
+  // Shifted to Feb 23, 2026 - The Monday following the 2-week Bootcamp conclusion.
   const [currentDate, setCurrentDate] = useState(() => {
-     return "2026-02-16";
+     return "2026-02-23";
   });
   
   const [activeLesson, setActiveLesson] = useState<{plan: LessonPlan, type: string} | null>(null);

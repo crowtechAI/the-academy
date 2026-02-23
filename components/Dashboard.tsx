@@ -18,9 +18,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ ledger, onNavigate, onSetW
   // State for expanded phases (default to active phase)
   const [expandedPhase, setExpandedPhase] = useState<number>(activePhaseId);
 
-  // Dynamic Week Calculation (Base Date: Feb 2, 2026)
+  // Dynamic Week Calculation (Base Date: Feb 23, 2026 - Post Bootcamp)
   const calculateCurrentWeek = () => {
-    const startDate = new Date("2026-02-02");
+    const startDate = new Date("2026-02-23");
     const today = new Date();
     
     // If we are before the start date (Prep Mode), default to Week 1
@@ -66,7 +66,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ ledger, onNavigate, onSetW
             </div>
 
             <button 
-                onClick={() => { onSetWeek("2026-02-16"); onNavigate(Tab.WEEKLY); }}
+                onClick={() => { onSetWeek("2026-02-23"); onNavigate(Tab.WEEKLY); }}
                 className="group relative flex items-center justify-between gap-4 bg-indigo-100 dark:bg-indigo-900/40 p-1.5 pr-4 rounded-full border-2 border-indigo-400 dark:border-indigo-600 hover:bg-indigo-200 dark:hover:bg-indigo-900/60 transition-all cursor-pointer w-full md:w-auto shadow-md"
             >
                 {/* Pulse Animation for visibility */}
