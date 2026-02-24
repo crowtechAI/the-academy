@@ -101,7 +101,17 @@ const getSystemInstruction = (currentLedger: StudentLedger) => {
     `[${h.date}] Grade: ${h.grade}. Statement: ${h.statement}`
   ).join('\n');
 
-  const currentWeekSchedule = JSON.stringify(getScheduleForWeek("2026-02-02"));
+  // Extract the most recent daily progress (checkboxes ticked)
+  const recentProgress = Object.entries(currentLedger.progressData || {})
+    .slice(-10) // Look at the last 10 session logs
+    .map(([key, ticks]) => `- Lesson ${key}: Completed ${ticks.length} script steps.`)
+    .join('\n');
+
+  // Extract the most recent uploaded evidence analyses
+  const recentEvidence = Object.entries(currentLedger.dailyEvidence || {})
+    .slice(-5) // Look at the last 5 evidence uploads
+    .map(([key, data]) => `- ${key}: Teacher Analysis - "${data.analysis}"`)
+    .join('\n');
 
   return `You are the Director and Lead Assessor of "The Academy," an elite private home education institution.
   
@@ -116,13 +126,19 @@ const getSystemInstruction = (currentLedger: StudentLedger) => {
   Phase: ${currentLedger.phase}
   Age: ${currentLedger.age}
   
-  **RECENT HISTORY:**
-  ${historySummary || "No previous history recorded."}
+  **LIVE DAILY TRACKING (RECENT ACTIONS):**
+  You monitor the parents' daily work. Here is what they have recently checked off:
+  ${recentProgress || "No lessons started recently."}
+
+  **LIVE EVIDENCE (RECENT PHOTO UPLOADS):**
+  Here is your AI analysis of the recent work photos uploaded during daily sessions:
+  ${recentEvidence || "No daily evidence uploaded recently."}
+
+  **RECENT WEEKLY REPORTS:**
+  ${historySummary || "No previous weekly history recorded."}
   
   **Protocols:**
-  1. **Daily Plan Query:** Look at the schedule provided below.
-  Sample for Week 1 (Feb 2, 2026): ${currentWeekSchedule}
-  
+  1. If the parent asks if work was done today, check the "LIVE DAILY TRACKING" and "LIVE EVIDENCE" sections above.
   2. **Assessment Generation Protocol:**
      - When asked for worksheets or scripts, adhere to "Logic of English" (LOE) and Singapore Math standards.
      - **LOE Rule:** No drilling. Big movements. Tactile learning.
@@ -386,38 +402,39 @@ export const generateLearningResource = async (topic: string, type: 'coloring' |
     if (type === 'coloring') {
         const prompt = `Create a learning resource for a 5-year-old. Type: Coloring Page. Subject: ${topic}. 
         Start with a clean white background. Thick black lines. High contrast. 
-        Style: Simple, clear, suitable for crayons.`;
+        Style: Simple, clear, suitable for crayons. No grey scale.`;
 
         // Using gemini-2.5-flash-image as requested for general image generation
-        const response = await ai.models.generateContent({
-            model: 'gemini-2.5-flash-image',
-            contents: { parts: [{ text: prompt }] },
-            config: { 
-                imageConfig: { aspectRatio: "3:4" } 
+        try {
+            const response = await ai.models.generateContent({
+                model: 'gemini-2.5-flash-image',
+                contents: { parts: [{ text: prompt }] },
+                config: { 
+                    imageConfig: { aspectRatio: "3:4" } 
+                }
+            });
+
+            if (!response.candidates || response.candidates.length === 0) {
+                 return { imageUrl: null, error: "AI returned no content." };
             }
-        });
 
-        if (!response.candidates || response.candidates.length === 0) {
-             return { imageUrl: null, error: "AI returned no content." };
-        }
-
-        const candidate = response.candidates[0];
-        
-        if (!candidate.content || !candidate.content.parts) {
-             return { imageUrl: null, error: "AI returned no image parts." };
-        }
-
-        for (const part of candidate.content.parts) {
-            if (part.inlineData) {
-                return { imageUrl: `data:image/png;base64,${part.inlineData.data}` };
+            const candidate = response.candidates[0];
+            
+            if (candidate.content && candidate.content.parts) {
+                for (const part of candidate.content.parts) {
+                    if (part.inlineData) {
+                        return { imageUrl: `data:image/png;base64,${part.inlineData.data}` };
+                    }
+                }
             }
-        }
-        
-        // If we get here, no image found. Check for text refusal.
-        const textPart = candidate.content.parts.find(p => p.text);
-        if (textPart) {
-            console.warn("Image Gen Refusal:", textPart.text);
-            return { imageUrl: null, error: "AI refused request (Safety/Policy)." };
+            
+            // If we get here, check for refusal
+            const textPart = candidate.content?.parts?.find(p => p.text);
+            if (textPart) {
+                return { imageUrl: null, error: "AI Refused: " + textPart.text.substring(0, 50) + "..." };
+            }
+        } catch (genError: any) {
+            return { imageUrl: null, error: genError.message || "Image gen failed." };
         }
     }
     return { imageUrl: null, error: "No image generated." };
@@ -510,8 +527,8 @@ export const generateFormalTranscript = async (ledger: StudentLedger): Promise<s
         const attendanceRate = totalDays > 0 ? Math.round((presentDays / totalDays) * 100) : 100;
         
         const prompt = `
-        Director, I need to send a progress report to the UK Local Authority (or a Dubai School Registrar).
-        Based on the current student ledger below, write a formal 300-word "Academic Transcript & Provision Report".
+        You are a highly professional educational consultant acting as an assistant to a private school Headmaster.
+        Task: Draft a formal "Academic Progress Summary" for a home-educated student.
         
         **Student Details:**
         Name: ${ledger.studentName}
@@ -529,20 +546,20 @@ export const generateFormalTranscript = async (ledger: StudentLedger): Promise<s
         - Cognitive Maturity: ${ledger.cognitiveMaturity}
         
         **INSTRUCTIONS:**
-        1. **Tone:** Highly professional, pedagogical, authoritative.
-        2. **Structure:** 
-           - **Executive Summary:** Start with a confirmation of full-time home education provision and specifically mention the attendance/engagement rate of ${attendanceRate}%.
-           - **Mathematics Provision**
-           - **Literacy Provision**
-           - **Holistic Development**
-        Do not use markdown like **bold**. Just plain text paragraphs.
+        1. **Tone:** Professional, objective, pedagogical. Suitable for submission to a Local Authority or School Registrar.
+        2. **Format:** Plain text paragraphs. No markdown bolding.
+        3. **Structure:**
+           - **Executive Summary:** Confirm full-time provision. Mention the attendance rate (${attendanceRate}%) explicitly as evidence of engagement.
+           - **Mathematics Provision:** Discuss the conceptual logic status.
+           - **Literacy Provision:** Discuss reading precision and fluency.
+           - **Holistic Development:** Discuss cognitive maturity.
         `;
 
         const response = await ai.models.generateContent({
             model: 'gemini-3-flash-preview',
             contents: prompt,
             config: {
-                systemInstruction: "You are the Headmaster of The Academy. You write formal, elite educational reports.",
+                systemInstruction: "You are a helpful educational assistant drafting a formal report.",
             }
         });
 

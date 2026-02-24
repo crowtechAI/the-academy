@@ -17,9 +17,9 @@ export const AICoach: React.FC<AICoachProps> = ({ ledger }) => {
 
 **Current Phase:** ${ledger.phase}
 **Rubric Status:** ${ledger.symbolicFluency} (Fluency) | ${ledger.conceptualLogic} (Logic)
-**Latest Report:** ${ledger.directorGrade}
+**Latest Report:** ${ledger.directorGrade.split(' ')[0]}
 
-I have analyzed the current ledger. How can I assist with today's programming?` 
+I am monitoring Mia's daily progress and evidence uploads in real-time. How can I assist with today's programming?` 
     }
   ]);
   const [input, setInput] = useState('');

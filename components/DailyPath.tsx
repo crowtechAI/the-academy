@@ -28,6 +28,21 @@ const SUBJECT_ICONS: Record<string, any> = {
     portfolio: ImageIcon
 };
 
+// Helper to add minutes to a time string "HH:MM"
+const addMinutes = (time: string, minutes: number): string => {
+    const [h, m] = time.split(':').map(Number);
+    const date = new Date();
+    date.setHours(h, m, 0, 0);
+    date.setMinutes(date.getMinutes() + minutes);
+    return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+};
+
+// Helper to parse duration string "20 min" to number 20
+const parseDuration = (dur: string): number => {
+    const match = dur.match(/(\d+)/);
+    return match ? parseInt(match[1]) : 15;
+};
+
 export const DailyPath: React.FC<DailyPathProps> = ({ dayData, fullSchedule, currentDate, onDateChange, ledger, onUpdateLedger, onSelectLesson, onLaunchAssessment, viewMode }) => {
   
   const [showAttendanceMenu, setShowAttendanceMenu] = useState(false);
@@ -106,33 +121,86 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, fullSchedule, cur
     setShowAttendanceMenu(false);
   };
 
-  // --- THE 4+1 RHYTHM GENERATOR ---
+  // --- DYNAMIC BATCHED SCHEDULING ---
   const scheduleSequence = useMemo(() => {
       if (!dayData || dayData.isRestDay) return [];
 
-      const sequence: any[] = [];
+      // 1. Gather all potential lessons for today
+      const rawLessons = [
+          { subject: 'maths', plan: dayData.maths, teacher: ledger.faculty.maths, priority: 1, icon: Calculator },
+          { subject: 'literacy', plan: dayData.literacy, teacher: ledger.faculty.literacy, priority: 2, icon: BookOpen },
+          { subject: 'handwriting', plan: dayData.handwriting, teacher: ledger.faculty.handwriting, priority: 3, icon: PenTool },
+          { subject: 'science', plan: dayData.science, teacher: ledger.faculty.science, priority: 4, icon: FlaskConical },
+          { subject: 'spanish', plan: dayData.spanish, teacher: ledger.faculty.spanish, priority: 5, icon: Globe },
+          { subject: 'portfolio', plan: dayData.portfolio, teacher: ledger.faculty.portfolio, priority: 6, icon: ImageIcon },
+      ].filter(l => l.plan !== undefined);
+
+      // 2. Identify Unique Teachers
+      const teachers = Array.from(new Set(rawLessons.map(l => l.teacher)));
       
-      // 1. 09:00 CORE 1: MATHS
-      if (dayData.maths) sequence.push({ type: 'lesson', time: '09:00', duration: '20m', subject: 'maths', plan: dayData.maths, icon: Calculator, teacher: ledger.faculty.maths });
+      // 3. Group by Teacher
+      const groups: Record<string, any[]> = {};
+      teachers.forEach(t => {
+          // Sort lessons by priority (Maths/Lit first) to ensure hard work is done first in the block
+          groups[t] = rawLessons.filter(l => l.teacher === t).sort((a, b) => a.priority - b.priority);
+      });
 
-      // 2. 09:20 CORE 2: LITERACY
-      if (dayData.literacy) sequence.push({ type: 'lesson', time: '09:20', duration: '20m', subject: 'literacy', plan: dayData.literacy, icon: BookOpen, teacher: ledger.faculty.literacy });
+      // 4. Construct Sequence with Batching
+      // Strategy: Teacher 1 Block -> Break -> Teacher 2 Block
+      let sequence: any[] = [];
+      let currentTime = "09:00";
 
-      // 3. 09:40 BREAK (20 Mins)
-      sequence.push({ type: 'break', time: '09:40', duration: '20m', label: 'Movement Break', icon: Coffee });
+      const parentOrder = Object.keys(groups).sort(); // Alphabetical sort ensures stability (Dad then Mum, or Mum then Dad depending on names)
+      
+      parentOrder.forEach((teacher, idx) => {
+          // Add all lessons for this parent
+          groups[teacher].forEach(lesson => {
+              const durationMin = parseDuration(lesson.plan!.duration);
+              sequence.push({
+                  type: 'lesson',
+                  time: currentTime,
+                  duration: lesson.plan!.duration,
+                  subject: lesson.subject,
+                  plan: lesson.plan,
+                  icon: lesson.icon,
+                  teacher: teacher
+              });
+              currentTime = addMinutes(currentTime, durationMin);
+          });
 
-      // 4. 10:00 CORE 3: HANDWRITING
-      if (dayData.handwriting) sequence.push({ type: 'lesson', time: '10:00', duration: '10m', subject: 'handwriting', plan: dayData.handwriting, icon: PenTool, teacher: ledger.faculty.handwriting });
+          // Insert Break after the first parent's block (if there is a second parent)
+          if (idx < parentOrder.length - 1) {
+              sequence.push({ 
+                  type: 'break', 
+                  time: currentTime, 
+                  duration: '20 min', 
+                  label: 'Parent Handoff / Break', 
+                  icon: Coffee 
+              });
+              currentTime = addMinutes(currentTime, 20);
+          }
+      });
 
-      // 5. 10:10 ROTATION (Science OR Spanish)
-      if (dayData.science) {
-          sequence.push({ type: 'lesson', time: '10:10', duration: '15m', subject: 'science', plan: dayData.science, icon: FlaskConical, teacher: ledger.faculty.science });
-      } else if (dayData.spanish) {
-          sequence.push({ type: 'lesson', time: '10:10', duration: '15m', subject: 'spanish', plan: dayData.spanish, icon: Globe, teacher: ledger.faculty.spanish });
+      // If only one parent is teaching today, insert a break in the middle
+      if (teachers.length === 1 && sequence.length > 2) {
+          const midPoint = Math.floor(sequence.length / 2);
+          const breakTime = sequence[midPoint].time;
+          
+          // Shift times for second half
+          let shiftTime = addMinutes(breakTime, 20);
+          for(let i=midPoint; i<sequence.length; i++) {
+              sequence[i].time = shiftTime;
+              shiftTime = addMinutes(shiftTime, parseDuration(sequence[i].plan.duration));
+          }
+
+          sequence.splice(midPoint, 0, {
+              type: 'break',
+              time: breakTime,
+              duration: '20 min',
+              label: 'Movement Break',
+              icon: Coffee
+          });
       }
-
-      // 6. 10:25 PORTFOLIO
-      if (dayData.portfolio) sequence.push({ type: 'lesson', time: '10:25', duration: '15m', subject: 'portfolio', plan: dayData.portfolio, icon: ImageIcon, teacher: ledger.faculty.portfolio });
 
       return sequence;
   }, [dayData, ledger.faculty]);
@@ -230,7 +298,7 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, fullSchedule, cur
               </div>
               <div>
                   <span className="text-xs font-bold uppercase text-amber-700 dark:text-amber-400 block">{item.label}</span>
-                  <span className="text-[10px] text-amber-600/70 dark:text-amber-500">{item.duration} • Snack & Play Protocol</span>
+                  <span className="text-[10px] text-amber-600/70 dark:text-amber-500">{item.duration} • Re-group & Reset</span>
               </div>
           </div>
       </div>

@@ -18,9 +18,14 @@ export const OfficialRecords: React.FC<OfficialRecordsProps> = ({ ledger }) => {
 
   const handleGenerateReport = async () => {
     setIsGenerating(true);
-    const text = await generateFormalTranscript(ledger);
-    setReportText(text);
-    setIsGenerating(false);
+    try {
+        const text = await generateFormalTranscript(ledger);
+        setReportText(text);
+    } catch (e) {
+        setReportText("Failed to generate transcript. Please try again.");
+    } finally {
+        setIsGenerating(false);
+    }
   };
 
   const handleArchiveMonth = async () => {
@@ -231,7 +236,7 @@ export const OfficialRecords: React.FC<OfficialRecordsProps> = ({ ledger }) => {
                 className="bg-white text-slate-900 px-6 py-3 rounded-xl font-bold text-sm flex items-center gap-2 hover:bg-slate-100 transition-colors shadow-lg active:scale-95 disabled:opacity-70"
               >
                  {isGenerating ? <Loader2 size={16} className="animate-spin" /> : <ScrollText size={16} />}
-                 {isGenerating ? "Drafting..." : "Generate Transcript"}
+                 {isGenerating ? "Drafting Report..." : "Generate Transcript"}
               </button>
            </div>
         </div>
