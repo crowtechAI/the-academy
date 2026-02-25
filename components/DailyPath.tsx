@@ -28,6 +28,17 @@ const SUBJECT_ICONS: Record<string, any> = {
     portfolio: ImageIcon
 };
 
+// COGNITIVE LOAD RANKING (Lower = Harder/Earlier)
+const BRAIN_STRAIN: Record<string, number> = {
+    maths: 1,       // Maximum Logic Strain
+    literacy: 2,    // Maximum Decoding Strain
+    handwriting: 3, // High Physical Strain
+    portfolio: 4,   // Medium Synthesis
+    spanish: 5,     // Low/Oral
+    science: 6,     // Low/Observational
+    history: 7      // Passive/Audio
+};
+
 // Helper to add minutes to a time string "HH:MM"
 const addMinutes = (time: string, minutes: number): string => {
     const [h, m] = time.split(':').map(Number);
@@ -126,13 +137,14 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, fullSchedule, cur
       if (!dayData || dayData.isRestDay) return [];
 
       // 1. Gather all potential lessons for today
+      // Assign Priority from BRAIN_STRAIN constant to ensure hardest work is first
       const rawLessons = [
-          { subject: 'maths', plan: dayData.maths, teacher: ledger.faculty.maths, priority: 1, icon: Calculator },
-          { subject: 'literacy', plan: dayData.literacy, teacher: ledger.faculty.literacy, priority: 2, icon: BookOpen },
-          { subject: 'handwriting', plan: dayData.handwriting, teacher: ledger.faculty.handwriting, priority: 3, icon: PenTool },
-          { subject: 'science', plan: dayData.science, teacher: ledger.faculty.science, priority: 4, icon: FlaskConical },
-          { subject: 'spanish', plan: dayData.spanish, teacher: ledger.faculty.spanish, priority: 5, icon: Globe },
-          { subject: 'portfolio', plan: dayData.portfolio, teacher: ledger.faculty.portfolio, priority: 6, icon: ImageIcon },
+          { subject: 'maths', plan: dayData.maths, teacher: ledger.faculty.maths, priority: BRAIN_STRAIN.maths, icon: Calculator },
+          { subject: 'literacy', plan: dayData.literacy, teacher: ledger.faculty.literacy, priority: BRAIN_STRAIN.literacy, icon: BookOpen },
+          { subject: 'handwriting', plan: dayData.handwriting, teacher: ledger.faculty.handwriting, priority: BRAIN_STRAIN.handwriting, icon: PenTool },
+          { subject: 'science', plan: dayData.science, teacher: ledger.faculty.science, priority: BRAIN_STRAIN.science, icon: FlaskConical },
+          { subject: 'spanish', plan: dayData.spanish, teacher: ledger.faculty.spanish, priority: BRAIN_STRAIN.spanish, icon: Globe },
+          { subject: 'portfolio', plan: dayData.portfolio, teacher: ledger.faculty.portfolio, priority: BRAIN_STRAIN.portfolio, icon: ImageIcon },
       ].filter(l => l.plan !== undefined);
 
       // 2. Identify Unique Teachers
@@ -141,7 +153,7 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, fullSchedule, cur
       // 3. Group by Teacher
       const groups: Record<string, any[]> = {};
       teachers.forEach(t => {
-          // Sort lessons by priority (Maths/Lit first) to ensure hard work is done first in the block
+          // Sort lessons by "Brain Strain" (Priority 1 = First)
           groups[t] = rawLessons.filter(l => l.teacher === t).sort((a, b) => a.priority - b.priority);
       });
 
@@ -150,7 +162,15 @@ export const DailyPath: React.FC<DailyPathProps> = ({ dayData, fullSchedule, cur
       let sequence: any[] = [];
       let currentTime = "09:00";
 
-      const parentOrder = Object.keys(groups).sort(); // Alphabetical sort ensures stability (Dad then Mum, or Mum then Dad depending on names)
+      // Sort parents alphabetically to keep order consistent (e.g. Dad always first, or Mum always first)
+      // Or determine order based on who has Maths (Priority 1). The parent with Maths goes first.
+      const parentOrder = Object.keys(groups).sort((a, b) => {
+          const aHasMaths = groups[a].some(l => l.subject === 'maths');
+          const bHasMaths = groups[b].some(l => l.subject === 'maths');
+          if (aHasMaths) return -1;
+          if (bHasMaths) return 1;
+          return a.localeCompare(b);
+      });
       
       parentOrder.forEach((teacher, idx) => {
           // Add all lessons for this parent
